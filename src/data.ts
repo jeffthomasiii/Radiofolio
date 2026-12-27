@@ -7,7 +7,21 @@ export type Channel = {
   fields: Record<string, string>;
 };
 export type Program = { name: string; channels: Channel[]; revision: string };
+export const extras = [
+  "Owner",
+  "Serial_Number",
+  "Firmware",
+  "Software",
+  "Last_Programmed",
+  "Programming_Evidence",
+  "Antenna",
+  "Battery",
+  "Known_Good_Backup",
+  "Notes",
+] as const;
 export type Radio = {
+  details?: Partial<Record<(typeof extras)[number], string>>;
+  photo?: string;
   id: string;
   model: string;
   service: string;
@@ -64,7 +78,11 @@ export async function parse(file: File) {
   if (file.size > 3000000) throw Error("Select a file under 3 MB.");
   let rows: string[][];
   if (/\.xlsx$/i.test(file.name))
-    rows = (await read(file)).map((row) => row.map((v) => String(v ?? "")));
+    rows = (await read(file)).map((row) =>
+      row.map((v) =>
+        v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ""),
+      ),
+    );
   else {
     const result = Papa.parse<string[]>(await file.text(), {
       skipEmptyLines: "greedy",
@@ -104,6 +122,9 @@ export async function parse(file: File) {
         id,
         quantity,
         model: get("model"),
+        details: Object.fromEntries(
+          extras.map((k) => [k, get(k.toLowerCase())]),
+        ),
         service: get("service") || "Unknown",
         program: get("program"),
         installed: "",

@@ -14,3 +14,11 @@ This preview uses browser local storage. Keep source files and avoid real sensit
 ## Publishing to GitHub Pages
 
 Pages serves the repository root on main. Edit the application in src/ and run `npm run pages` before committing changes. Commit the generated root index.html with the source changes. The generated page includes the compiled JavaScript, styles and fonts for hosting under /Radiofolio/. Never copy the development entry point from src/ directly to the site root.
+
+## December 27, 2026 · Inventory and onboarding
+
+- Accept the first-use terms and take the optional tour. More reopens both.
+- Add radios or edit their metadata and local photos. Browser IndexedDB stores the collection, migrating existing preview records after a successful write.
+- The demo is fictional. Saving a new radio or confirming the first file import replaces the demo. Editing a demo record keeps it in the demo.
+- More offers a sample inventory CSV, import guidance and a metadata export. Export does not include photos, channel files or manual confirmations. Programming_Evidence is descriptive only. It cannot mark a radio current.
+- Keep private inventory files outside the repository. To roll back the UI, retain the new browser database and export metadata first. The previous preview cannot read IndexedDB.
