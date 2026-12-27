@@ -202,28 +202,6 @@ export function DownloadCSV({ radios }: { radios?: Radio[] }) {
     </button>
   );
 }
-const steps = [
-  [
-    "Your collection",
-    "The sample radios are fictional. On Radios, choose Add radio or Import to start your own collection. Review the change before saving.",
-  ],
-  [
-    "Edit a radio",
-    "Open a radio and choose Edit radio to change details or replace its photo. Save to keep changes in this browser.",
-  ],
-  [
-    "Check programming status",
-    "Import a channel file under the assigned program name. After programming the device yourself, open the radio and choose Mark current. Replacing the program flags previously confirmed radios.",
-  ],
-  [
-    "Find a channel",
-    "Search Channels by name, memory or frequency. Open a result to see assigned radios and read-only settings.",
-  ],
-  [
-    "Bring your own inventory",
-    "In More, download the sample CSV and replace its example row. Keep your originals. CSV exports omit photos, channel lists and current confirmations.",
-  ],
-];
 export const termsKey = "radiofolio-terms-v1";
 export function Terms() {
   return (
@@ -252,71 +230,39 @@ export function Terms() {
     </>
   );
 }
-export function Welcome({
-  accepted,
-  finish,
-}: {
-  accepted: boolean;
-  finish: () => void;
-}) {
-  const [step, next] = useState(accepted ? 0 : -1),
-    [ok, check] = useState(false);
+export function Welcome({ finish }: { finish: () => void }) {
+  const [ok, check] = useState(false);
   return (
     <div className="veil">
       <div
         className="sheet"
         role="dialog"
         aria-modal="true"
-        aria-label={step < 0 ? "Terms of service" : "Radiofolio tour"}
+        aria-label="Terms of service"
       >
         <strong>
           <RadioTower />
           Radiofolio
         </strong>
-        {step < 0 ? (
-          <>
-            <Terms />
-            <label>
-              <input
-                type="checkbox"
-                checked={ok}
-                onChange={(e) => check(e.target.checked)}
-              />
-              I agree to the terms of service.
-            </label>
-            <button
-              className="primary"
-              disabled={!ok}
-              onClick={() => {
-                localStorage.setItem(termsKey, new Date().toISOString());
-                next(0);
-              }}
-            >
-              Accept and continue
-            </button>
-          </>
-        ) : (
-          <>
-            <aside>
-              Quick tour · {step + 1} of {steps.length}
-            </aside>
-            <h2>{steps[step][0]}</h2>
-            <p>{steps[step][1]}</p>
-            <progress max={steps.length} value={step + 1} />
-            <div className="actions">
-              <button onClick={finish}>Skip tour</button>
-              {step > 0 && <button onClick={() => next(step - 1)}>Back</button>}
-              <button
-                className="primary"
-                onClick={() =>
-                  step === steps.length - 1 ? finish() : next(step + 1)
-                }
-              >
-                {step === steps.length - 1 ? "Finish" : "Next"}
-              </button>
-            </div>
-          </>
-        )}
+        <Terms />
+        <label>
+          <input
+            type="checkbox"
+            checked={ok}
+            onChange={(e) => check(e.target.checked)}
+          />
+          I agree to the terms of service.
+        </label>
+        <button
+          className="primary"
+          disabled={!ok}
+          onClick={() => {
+            localStorage.setItem(termsKey, new Date().toISOString());
+            finish();
+          }}
+        >
+          Accept and continue
+        </button>
       </div>
     </div>
   );

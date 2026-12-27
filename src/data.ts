@@ -6,7 +6,12 @@ export type Channel = {
   rx: string;
   fields: Record<string, string>;
 };
-export type Program = { name: string; channels: Channel[]; revision: string };
+export type Program = {
+  name: string;
+  channels: Channel[];
+  revision: string;
+  reference?: boolean;
+};
 export const extras = [
   "Owner",
   "Serial_Number",
@@ -68,7 +73,7 @@ export const demo: State = {
 };
 export function status(r: Radio, s: State) {
   const target = s.programs.find((p) => p.name === r.program);
-  return !target || !r.installed
+  return !target || target.reference || !r.installed
     ? "Unconfirmed"
     : target.revision === r.installed
       ? "Current"
@@ -109,7 +114,14 @@ export async function parse(file: File) {
     const inventory =
       keys.includes("device_id") ||
       (keys.includes("id") && !keys.includes("memory"));
-    const key = inventory ? id : slot;
+    const group = get("reference_program");
+    if (keys.includes("reference_program") && (!group || inventory))
+      throw Error("Expected a reference program and memory on row " + (i + 2));
+    const key = inventory
+      ? id
+      : group && slot
+        ? JSON.stringify([group, slot])
+        : slot;
     if (!key || used.has(key))
       throw Error("Missing or repeated ID or memory on row " + (i + 2));
     used.add(key);
@@ -140,6 +152,16 @@ export async function parse(file: File) {
       fields: Object.fromEntries(header.map((key, j) => [key, row[j]])),
     };
   });
+  if (keys.includes("reference_program")) {
+    const groups = new Map<string, Program>();
+    (records as Channel[]).forEach((channel, i) => {
+      const name = body[i][keys.indexOf("reference_program")].trim();
+      if (!groups.has(name))
+        groups.set(name, { name, reference: true, channels: [], revision: "" });
+      groups.get(name)!.channels.push(channel);
+    });
+    return { references: Array.from(groups.values()) };
+  }
   if (!("id" in records[0])) return { channels: records as Channel[] };
   const radios = (records as (Radio & { quantity: number })[]).flatMap(
     ({ quantity, ...radio }) =>

@@ -489,3 +489,58 @@ footer button {
     padding: 16px;
   }
 }
+html:has(.touring) {
+  overflow: hidden;
+}
+.touring {
+  padding-bottom: 100vh;
+}
+.touring .spotlight {
+  position: relative;
+  z-index: 10;
+  box-shadow:
+    0 0 0 4px #80e4b9,
+    0 0 0 200vmax #061f1b80;
+  border-radius: 14px;
+}
+.touring .actions.spotlight {
+  background: var(--card);
+}
+.coach {
+  position: fixed;
+  z-index: 15;
+  width: min(410px, calc(100vw - 20px));
+  max-height: 70dvh;
+  overflow: auto;
+  padding: 20px;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 19px;
+  box-shadow: 0 12px 40px #041f2033;
+  outline: none;
+}
+.coach h2 {
+  margin: 6px 0;
+  font-size: 21px;
+}
+.coach p {
+  margin: 5px 0 12px;
+}
+.coach .actions {
+  margin-bottom: 0;
+}
+.coach button {
+  padding: 0 10px;
+}
+@media (max-height: 540px) {
+  .coach {
+    max-height: 55dvh;
+    padding: 12px;
+  }
+  .coach p {
+    line-height: 1.3;
+  }
+  .coach .actions {
+    margin-top: 0;
+  }
+}

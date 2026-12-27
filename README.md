@@ -22,3 +22,7 @@ Pages serves the repository root on main. Edit the application in src/ and run `
 - The demo is fictional. Saving a new radio or confirming the first file import replaces the demo. Editing a demo record keeps it in the demo.
 - More offers a sample inventory CSV, import guidance and a metadata export. Export does not include photos, channel files or manual confirmations. Programming_Evidence is descriptive only. It cannot mark a radio current.
 - Keep private inventory files outside the repository. To roll back the UI, retain the new browser database and export metadata first. The previous preview cannot read IndexedDB.
+
+## December 27, 2026 · Tour and assignment fixes
+
+The guided tour now highlights the corresponding live screens. Program assignments appear even before a channel list is loaded. Open an assignment to import a file under its name. A reference CSV uses Reference_Program, Memory, Display_Name and RX_MHz. It may include several lists with distinct program and memory pairs. Reference imports skip existing lists, never confirm a radio and are for lookup only.
