@@ -4,7 +4,8 @@
   "description": "",
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./",
-    "dev": "vite"
+    "dev": "vite",
+    "pages": "npm run build && node -e \"require('fs').copyFileSync('dist/index.html','index.html')\""
   },
   "keywords": [],
   "author": "",
