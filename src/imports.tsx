@@ -57,7 +57,7 @@ export function Imports({ choose }: { choose: (k: Kind) => void }) {
           <small>
             {
               [
-                "All three record types in one file. Use Radio, Program or Channel in Record_Type.",
+                "Automatically detects radios, programs or channels. For mixed files, use Radio, Program or Channel in Record_Type.",
                 "Device_ID and Model required. Matching IDs update supplied details and keep photos.",
                 "Program names and descriptions. Optionally assign one existing Device_ID per row.",
                 "One list per program. Include Program or select a destination for a CHIRP file. Replaces each included list.",
@@ -76,6 +76,19 @@ export function Imports({ choose }: { choose: (k: Kind) => void }) {
       ))}
     </div>
   );
+}
+// Infer only a single unambiguous file layout. Explicit types always win.
+function detectKind(keys: string[]): Kind | undefined {
+  if (keys.includes("record_type")) return "Inventory";
+  const has = (...names: string[]) => names.some((n) => keys.includes(n));
+  const model = has("model"),
+    slot = has("location", "memory", "slot");
+  if (model && slot) return;
+  if (model && has("device_id", "id")) return "Radios";
+  if (slot && has("display_name", "name", "rx_mhz", "frequency"))
+    return "Channels";
+  if (!model && !slot && has("program") && !has("reference_program"))
+    return "Programs";
 }
 export function prepare(
   file: Awaited<ReturnType<typeof parse>>,
@@ -112,7 +125,13 @@ export function prepare(
       !["radio", "program", "channel"].includes(type) ||
       (kind !== "Inventory" && type + "s" !== kind.toLowerCase())
     )
-      fail("Use the matching template and record type.");
+      fail(
+        kind === "Inventory"
+          ? "Record_Type must be Radio, Program or Channel. Check for a blank or misspelled value."
+          : "This row does not match " +
+              kind +
+              ". Use Import inventory for mixed files.",
+      );
     const id = field("device_id", "id"),
       model = field("model"),
       name = named(field("reference_program", "program"));
@@ -261,15 +280,39 @@ export function Review({
   close,
 }: ImportProps) {
   const [target, set] = useState(initial);
+  const detected = detectKind(file.keys);
+  const mode = kind === "Inventory" ? detected : kind;
+  if (!mode)
+    return (
+      <p role="alert">
+        Could not identify this inventory file. Use Device_ID and Model for
+        radios, Program for assignments, or Memory and Display_Name for
+        channels. Mixed files need Record_Type.
+      </p>
+    );
+  if (
+    kind !== "Inventory" &&
+    detected &&
+    detected !== "Inventory" &&
+    kind !== detected
+  )
+    return (
+      <p role="alert">
+        This looks like a {detected.toLowerCase()} file. Choose Import{" "}
+        {detected.toLowerCase()} or Import inventory instead. No records were
+        changed.
+      </p>
+    );
   let plan;
   try {
-    plan = prepare(file, kind, state, target.trim());
+    plan = prepare(file, mode, state, target.trim());
   } catch (e) {
     return <p role="alert">{String(e)}</p>;
   }
   return (
     <>
-      <h2>Review {kind.toLowerCase()}</h2>
+      <h2>Review {mode.toLowerCase()}</h2>
+      {mode !== kind && <aside>Detected from file headers</aside>}
       {state.demo && <p>Saving replaces the sample collection.</p>}
       {plan.needsTarget && (
         <label>
@@ -286,11 +329,18 @@ export function Review({
           </datalist>
         </label>
       )}
-      <p>
-        New assignments need a check. Replacing a program list flags previously
-        confirmed radios for review. Reference files never confirm an
-        installation.
-      </p>
+      {mode === "Programs" ? (
+        <p>
+          Only changed assignments need a new programming check. This import
+          keeps existing channel lists and photos.
+        </p>
+      ) : (
+        <p>
+          New assignments need a check. Replacing a program list flags
+          previously confirmed radios for review. Reference files never confirm
+          an installation.
+        </p>
+      )}
       <div className="review">
         {plan.log.map((l, i) => (
           <p key={i}>{l}</p>
