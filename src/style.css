@@ -544,3 +544,202 @@ html:has(.touring) {
     margin-top: 0;
   }
 }
+header > div,
+main.wide {
+  max-width: 1480px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.tiles .row {
+  margin: 0;
+  min-height: 88px;
+  overflow-wrap: anywhere;
+}
+.tiles .row small {
+  line-height: 1.5;
+}
+section {
+  grid-template-columns: repeat(4, 1fr);
+}
+.hint {
+  font-size: 13px;
+  margin: 12px 0;
+}
+.pager,
+.chips,
+footer,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pager {
+  justify-content: center;
+}
+.chips button,
+.pager button {
+  background: var(--soft);
+  color: var(--accent);
+}
+.scope {
+  width: min(100%, 300px);
+}
+dialog {
+  width: min(760px, 96vw);
+  max-height: 90dvh;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+dialog > div,
+dialog > p,
+dialog > aside,
+dialog > h2 {
+  padding: 0 22px;
+}
+dialog > div {
+  padding-top: 24px;
+  padding-bottom: 18px;
+}
+dialog .close {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--card);
+}
+dialog h2 {
+  margin: 0 46px 18px 0;
+}
+dialog .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+dialog .tiles .row {
+  min-height: 58px;
+  padding: 10px;
+}
+.pair,
+dl {
+  display: grid;
+  gap: 0 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pair label {
+  min-width: 0;
+  margin: 5px 0;
+}
+.pair select {
+  margin: 0;
+  border: none;
+  padding: 7px 0;
+}
+dialog footer {
+  position: sticky;
+  bottom: -1px;
+  border-top: 1px solid var(--edge);
+  justify-content: flex-end;
+  z-index: 3;
+}
+dialog footer button {
+  width: auto;
+  flex: 1;
+}
+form .check {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+details {
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 14px;
+  margin: 10px 0;
+}
+summary {
+  font-weight: 750;
+  cursor: pointer;
+  line-height: 2;
+}
+dl div {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+dd {
+  margin: 3px 0;
+}
+.review {
+  max-height: 36dvh;
+  overflow: auto;
+}
+.importLine {
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+@media (min-width: 1200px) {
+  article {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1150px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  section {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .tiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tiles .row {
+    min-height: 58px;
+  }
+  dialog > div {
+    padding: 15px;
+  }
+  dialog .tiles {
+    grid-template-columns: 1fr;
+  }
+  .pair {
+    gap: 6px;
+  }
+  .pair label {
+    padding: 7px;
+  }
+  .pair select {
+    font-size: 14px;
+  }
+  .pager button {
+    padding: 0 8px;
+  }
+  .pager {
+    gap: 4px;
+  }
+  .check {
+    font-size: 13px;
+  }
+  .importLine .actions button {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+}

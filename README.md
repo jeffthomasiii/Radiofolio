@@ -26,3 +26,11 @@ Pages serves the repository root on main. Edit the application in src/ and run `
 ## December 27, 2026 · Tour and assignment fixes
 
 The guided tour now highlights the corresponding live screens. Program assignments appear even before a channel list is loaded. Open an assignment to import a file under its name. A reference CSV uses Reference_Program, Memory, Display_Name and RX_MHz. It may include several lists with distinct program and memory pairs. Reference imports skip existing lists, never confirm a radio and are for lookup only.
+
+## December 28, 2026 · Program confirmation and imports
+
+Open a radio to edit it directly. Programming status is self-reported. Current means the user confirms the intended program is installed. Needs check indicates no confirmation. Update required indicates a changed program list or a manual flag. The equipment review checkbox is independent. Changing the assignment clears programming confirmation. Cancel discards edits.
+
+Programs can be created without channels. Legacy UV-5R and TYT program labels map to Ham Analog and Ham Digital. Radio model fields are unchanged. Channel pages display 16 entries, with six per program dialog. View only describes app editing capabilities.
+
+Import offers four CSV templates. Inventory combines Radio, Program and Channel rows using Record_Type. Radios match Device_ID without case sensitivity. Programs can assign existing Device_ID values. Channels group by Program or use the selected destination. Imports are reviewed before committing. Replacements apply to the complete included channel lists. Keep source files separately.

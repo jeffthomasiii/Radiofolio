@@ -8,7 +8,7 @@ const steps = [
   [
     "article .card",
     "Edit a radio",
-    "Open a radio and choose Edit radio to change its details or replace its photo.",
+    "Select a radio. Choose Current only if the intended program is installed. Checking equipment details is separate. Save or cancel below.",
   ],
   [
     "main .row, main .panel",
@@ -23,7 +23,7 @@ const steps = [
   [
     "main .panel .actions",
     "Import your files",
-    "Download the sample inventory here. Use Import for inventory first, then channel lists. Replay this tour from More.",
+    "Use Inventory for all three record types, or download a separate template for radios, programs or channels. Replay this tour from More.",
   ],
 ];
 export function Tour({

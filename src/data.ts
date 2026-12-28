@@ -11,6 +11,7 @@ export type Program = {
   channels: Channel[];
   revision: string;
   reference?: boolean;
+  description?: string;
 };
 export const extras = [
   "Owner",
@@ -27,6 +28,7 @@ export const extras = [
 export type Radio = {
   details?: Partial<Record<(typeof extras)[number], string>>;
   photo?: string;
+  reviewed?: boolean;
   id: string;
   model: string;
   service: string;
@@ -71,13 +73,44 @@ export const demo: State = {
     color: ["#8a9394", "#ffb522", "#edece5", "", "#555d60", "#363b3e"][i],
   })),
 };
+export const standard = [
+  "Master",
+  "Family",
+  "Mobile",
+  "Ham Analog",
+  "Ham Digital",
+];
+export function alias(n: string) {
+  switch (n.trim().toUpperCase()) {
+    case "UV5R":
+    case "UV-5R":
+      return "Ham Analog";
+    case "TYT":
+      return "Ham Digital";
+    default:
+      return (
+        standard.find((x) => x.toLowerCase() === n.trim().toLowerCase()) ||
+        n.trim()
+      );
+  }
+}
+export function normalize(s: State) {
+  const names = new Set(s.programs.map((p) => p.name));
+  const map = (n: string) =>
+    names.has(n) && names.has(alias(n)) ? n : alias(n);
+  return {
+    ...s,
+    radios: s.radios.map((r) => ({ ...r, program: map(r.program) })),
+    programs: s.programs.map((p) => ({ ...p, name: map(p.name) })),
+  };
+}
+export function version(name: string, s: State) {
+  return s.programs.find((p) => p.name === name)?.revision || "manual";
+}
 export function status(r: Radio, s: State) {
-  const target = s.programs.find((p) => p.name === r.program);
-  return !target || target.reference || !r.installed
-    ? "Unconfirmed"
-    : target.revision === r.installed
-      ? "Current"
-      : "Update required";
+  if (!r.program) return "Unassigned";
+  if (!r.installed) return "Needs check";
+  return r.installed === version(r.program, s) ? "Current" : "Update required";
 }
 export async function parse(file: File) {
   if (file.size > 3000000) throw Error("Select a file under 3 MB.");
@@ -101,76 +134,5 @@ export async function parse(file: File) {
   const keys = header.map((x) => x.trim().toLowerCase());
   if (new Set(keys).size !== keys.length || keys.includes(""))
     throw Error("Check for blank or duplicate headers.");
-  const used = new Set<string>();
-  const records = body.map((row, i) => {
-    if (row.length !== keys.length)
-      throw Error("Check columns on row " + (i + 2));
-    const get = (...names: string[]) =>
-      names.map((n) => row[keys.indexOf(n)]?.trim()).find(Boolean) || "";
-    const id = get("device_id", "id"),
-      slot = get("memory", "location", "slot"),
-      label = get("display_name", "name"),
-      rx = get("rx_mhz", "frequency");
-    const inventory =
-      keys.includes("device_id") ||
-      (keys.includes("id") && !keys.includes("memory"));
-    const group = get("reference_program");
-    if (keys.includes("reference_program") && (!group || inventory))
-      throw Error("Expected a reference program and memory on row " + (i + 2));
-    const key = inventory
-      ? id
-      : group && slot
-        ? JSON.stringify([group, slot])
-        : slot;
-    if (!key || used.has(key))
-      throw Error("Missing or repeated ID or memory on row " + (i + 2));
-    used.add(key);
-    if (inventory) {
-      const quantity = Number(get("quantity") || 1);
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
-        throw Error("Expected quantity of 1 to 100.");
-      if (!get("model")) throw Error("Missing model on row " + (i + 2));
-      return {
-        id,
-        quantity,
-        model: get("model"),
-        details: Object.fromEntries(
-          extras.map((k) => [k, get(k.toLowerCase())]),
-        ),
-        service: get("service") || "Unknown",
-        program: get("program"),
-        installed: "",
-        color: "#899196",
-      };
-    }
-    if (!rx && !label)
-      throw Error("Missing name or frequency on row " + (i + 2));
-    return {
-      slot,
-      name: label || rx,
-      rx,
-      fields: Object.fromEntries(header.map((key, j) => [key, row[j]])),
-    };
-  });
-  if (keys.includes("reference_program")) {
-    const groups = new Map<string, Program>();
-    (records as Channel[]).forEach((channel, i) => {
-      const name = body[i][keys.indexOf("reference_program")].trim();
-      if (!groups.has(name))
-        groups.set(name, { name, reference: true, channels: [], revision: "" });
-      groups.get(name)!.channels.push(channel);
-    });
-    return { references: Array.from(groups.values()) };
-  }
-  if (!("id" in records[0])) return { channels: records as Channel[] };
-  const radios = (records as (Radio & { quantity: number })[]).flatMap(
-    ({ quantity, ...radio }) =>
-      Array.from({ length: quantity }, (_, i) => ({
-        ...radio,
-        id: quantity === 1 ? radio.id : radio.id + " #" + (i + 1),
-      })),
-  );
-  if (new Set(radios.map((r) => r.id)).size !== radios.length)
-    throw Error("Duplicate IDs after splitting quantities.");
-  return { radios };
+  return { keys, header, body };
 }

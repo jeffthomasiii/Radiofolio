@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Radio, State, extras } from "./data";
+import { Radio, State, extras, standard, status, version } from "./data";
 import { Gear } from "./gear";
 import Papa from "papaparse";
 import { Camera, Download, RadioTower } from "lucide-react";
@@ -30,10 +30,12 @@ async function photo(file: File) {
   }
 }
 export function Editor({
+  cancel,
   original,
   state,
   commit,
 }: {
+  cancel: () => void;
   original?: Radio;
   state: State;
   commit: (r: Radio) => void;
@@ -63,12 +65,11 @@ export function Editor({
             id: r.id.trim(),
             model: r.model.trim(),
             program: r.program.trim(),
-            installed:
-              r.program.trim() === original?.program ? r.installed : "",
+            installed: r.installed,
           });
       }}
     >
-      <h2>{original ? "Edit radio" : "Add radio"}</h2>
+      <h2>{original?.id || "Add radio"}</h2>
       {state.demo && (
         <p>
           {original
@@ -76,79 +77,172 @@ export function Editor({
             : "Saving your first radio replaces the sample collection."}
         </p>
       )}
-      <figure>
-        <Picture radio={r} />
-      </figure>
-      <label className="picker">
-        <Camera />
-        {r.photo ? "Replace photo" : "Choose photo"}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={loading}
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            busy(true);
-            warn("");
-            try {
-              const data = await photo(file);
-              set((prev) => ({ ...prev, photo: data }));
-            } catch {
-              warn("Choose a readable JPG, PNG or WebP up to 15 MB.");
-            } finally {
-              busy(false);
-            }
-          }}
-        />
-      </label>
-      {r.photo && (
-        <button type="button" onClick={() => set({ ...r, photo: undefined })}>
-          Remove photo
-        </button>
-      )}
-      <small>
-        {loading
-          ? "Preparing photo…"
-          : error || "Saved locally with this radio."}
-      </small>
-      {(["id", "model", "service", "program"] as const).map((key, i) => (
-        <label key={key}>
-          {["Device ID *", "Model *", "Service", "Program"][i]}
+      <div className="pair">
+        <label>
+          Device ID *
           <input
-            required={i < 2}
-            list={i === 3 ? "programNames" : undefined}
-            value={r[key]}
-            onChange={(e) => set({ ...r, [key]: e.target.value })}
+            required
+            value={r.id}
+            onChange={(e) => set({ ...r, id: e.target.value })}
           />
         </label>
-      ))}
-      <datalist id="programNames">
-        {state.programs.map((p) => (
-          <option key={p.name}>{p.name}</option>
-        ))}
-      </datalist>
-      {extras.map((k) => {
-        const props = {
-          value: r.details?.[k] || "",
-          onChange: (
-            e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-          ) => set({ ...r, details: { ...r.details, [k]: e.target.value } }),
-        };
-        return (
-          <label key={k}>
-            {k.replaceAll("_", " ")}
-            {k === "Notes" || k === "Programming_Evidence" ? (
-              <textarea {...props} />
-            ) : (
-              <input {...props} />
-            )}
-          </label>
-        );
-      })}
+        <label>
+          Model *
+          <input
+            required
+            value={r.model}
+            onChange={(e) => set({ ...r, model: e.target.value })}
+          />
+        </label>
+      </div>
+      <div className="pair">
+        <label>
+          Service
+          <input
+            list="services"
+            value={r.service}
+            onChange={(e) => set({ ...r, service: e.target.value })}
+          />
+          <datalist id="services">
+            {["GMRS", "FRS", "Amateur", "MURS", "Other"].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </datalist>
+        </label>
+        <label>
+          Assigned program
+          <select
+            value={r.program}
+            onChange={(e) =>
+              set({ ...r, program: e.target.value, installed: "" })
+            }
+          >
+            <option value="">Unassigned</option>
+            {Array.from(
+              new Set([
+                ...standard,
+                ...state.programs.map((p) => p.name),
+                ...state.radios.map((x) => x.program),
+              ]),
+            )
+              .filter(Boolean)
+              .map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <div className="notice">
+        <b>Programming status</b>
+        {r.program ? (
+          <>
+            <select
+              aria-label="Programming status"
+              value={status(r, state)}
+              onChange={(e) =>
+                set({
+                  ...r,
+                  installed:
+                    e.target.value === "Current"
+                      ? version(r.program, state)
+                      : e.target.value === "Update required"
+                        ? "outdated"
+                        : "",
+                })
+              }
+            >
+              <option value="Needs check">Needs check</option>
+              <option value="Current">Current</option>
+              <option value="Update required">Update required</option>
+            </select>
+            <small>
+              {status(r, state) === "Current"
+                ? "You confirm this radio has the intended program installed."
+                : status(r, state) === "Update required"
+                  ? "The saved list changed or you flagged this radio. Check the device before marking it current."
+                  : "Choose Current if you know this radio has the intended program installed."}{" "}
+              This is your report. Radiofolio cannot check the hardware.
+            </small>
+          </>
+        ) : (
+          <small>Select a program to record its installation status.</small>
+        )}
+      </div>
+      <details>
+        <summary>Photo</summary>{" "}
+        <figure>
+          <Picture radio={r} />
+        </figure>
+        <label className="picker">
+          <Camera />
+          {r.photo ? "Replace photo" : "Choose photo"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={loading}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              busy(true);
+              warn("");
+              try {
+                const data = await photo(file);
+                set((prev) => ({ ...prev, photo: data }));
+              } catch {
+                warn("Choose a readable JPG, PNG or WebP up to 15 MB.");
+              } finally {
+                busy(false);
+              }
+            }}
+          />
+        </label>
+        {r.photo && (
+          <button type="button" onClick={() => set({ ...r, photo: undefined })}>
+            Remove photo
+          </button>
+        )}
+        <small>
+          {loading
+            ? "Preparing photo…"
+            : error || "Saved locally with this radio."}
+        </small>
+      </details>
+      <details>
+        <summary>Equipment details and notes</summary>
+        {extras.map((k) => {
+          const props = {
+            value: r.details?.[k] || "",
+            onChange: (
+              e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+            ) => set({ ...r, details: { ...r.details, [k]: e.target.value } }),
+          };
+          return (
+            <label key={k}>
+              {k.replaceAll("_", " ")}
+              {k === "Notes" || k === "Programming_Evidence" ? (
+                <textarea {...props} />
+              ) : (
+                <input {...props} />
+              )}
+            </label>
+          );
+        })}
+      </details>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={!!r.reviewed}
+          onChange={(e) => set({ ...r, reviewed: e.target.checked })}
+        />
+        I checked the radio details
+      </label>
+      <small>This checks the inventory record only.</small>
       {duplicate && <p role="alert">Choose a unique device ID.</p>}
       <footer>
+        <button type="button" onClick={cancel}>
+          Cancel
+        </button>
         <button
           className="primary"
           disabled={loading || duplicate || !r.id.trim() || !r.model.trim()}

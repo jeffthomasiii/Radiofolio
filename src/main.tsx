@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Clock3,
   CircleHelp,
+  Ellipsis as NoneIcon,
 } from "lucide-react";
 import {
   demo,
@@ -26,7 +27,9 @@ import {
   Channel,
   Program,
 } from "./data";
-import { extras } from "./data";
+import { normalize, standard } from "./data";
+import { Imports, Review, kinds } from "./imports";
+import { NewProgram, ProgramView, Pages } from "./lists";
 import { restore, persist } from "./storage";
 import {
   Picture,
@@ -39,9 +42,9 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 const tabs = ["Radios", "Programs", "Channels", "More"];
-const labels = ["Current", "Update required", "Unconfirmed"];
+const labels = ["Current", "Update required", "Needs check", "Unassigned"];
 function App({ initial }: { initial: State }) {
-  const [s, set] = useState(initial);
+  const [s, set] = useState(() => normalize(initial));
   const [step, guide] = useState(-1);
   const [welcome, tour] = useState(!localStorage.getItem(termsKey));
   const [dark, theme] = useState(localStorage.theme === "dark");
@@ -56,13 +59,23 @@ function App({ initial }: { initial: State }) {
     terms?: boolean;
     program?: Program;
     channel?: Channel;
-    references?: Program[];
+    newProgram?: boolean;
+    imports?: boolean;
+    parsed?: Awaited<ReturnType<typeof parse>>;
     radios?: Radio[];
     channels?: Channel[];
     message?: string;
   }>({});
-  const [name, rename] = useState("");
+  const kind = useRef<(typeof kinds)[number]>("Inventory");
+  const [sequence, reset] = useState(0);
+  const [scope, narrow] = useState("");
+  function choose(k: (typeof kinds)[number], target = "") {
+    kind.current = k;
+    requested.current = target;
+    input.current?.click();
+  }
   function open(data: typeof item) {
+    reset((n) => n + 1);
     show(data);
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -72,7 +85,9 @@ function App({ initial }: { initial: State }) {
   }
   async function save(next: State) {
     try {
+      next = normalize(next);
       await persist(next);
+      narrow("");
       set(next);
       close();
       search("");
@@ -110,10 +125,10 @@ function App({ initial }: { initial: State }) {
       catalog.push({ name: radio.program, channels: [], revision: "" });
   const requested = useRef("");
   function attach(program: string) {
-    requested.current = program;
-    input.current?.click();
+    choose("Channels", program);
   }
   function startStep(i: number) {
+    narrow("");
     guide(i);
     go([0, 0, 1, 2, 3][i] ?? 0);
     search("");
@@ -127,20 +142,21 @@ function App({ initial }: { initial: State }) {
   );
   const channels = s.programs.flatMap((p) =>
     p.channels
-      .filter((c) => match(c.name, c.slot, c.rx, p.name))
+      .filter(
+        (c) =>
+          (!scope || p.name === scope) && match(c.name, c.slot, c.rx, p.name),
+      )
       .map((c) => ({ p, c })),
   );
   const r = item.radio,
     p = item.program,
     c = item.channel;
   const base = s.demo ? empty : s;
-  const prior = base.programs.find((x) => x.name === name.trim());
-  const incoming =
-    item.references?.filter(
-      (p) => !base.programs.some((x) => x.name === p.name),
-    ) || [];
-  const collision = item.radios?.some((a) =>
-    base.radios.some((b) => a.id.toLowerCase() === b.id.toLowerCase()),
+  const names = catalog.map((p) => p.name);
+  const addProgram = (
+    <button className="download" onClick={() => open({ newProgram: true })}>
+      + Add program
+    </button>
   );
   const row = (title: string, sub: string, click: () => void, id: string) => (
     <button className="row" key={id} onClick={click}>
@@ -166,7 +182,7 @@ function App({ initial }: { initial: State }) {
     </span>
   );
   const upload = (
-    <button className="primary" onClick={() => attach("")}>
+    <button className="primary" onClick={() => open({ imports: true })}>
       <Upload /> Import
     </button>
   );
@@ -195,6 +211,7 @@ function App({ initial }: { initial: State }) {
                       aria-current={i === tab ? "page" : undefined}
                       onClick={() => {
                         go(i);
+                        narrow("");
                         select("");
                         search("");
                       }}
@@ -226,16 +243,13 @@ function App({ initial }: { initial: State }) {
                 e.target.value = "";
                 if (!file) return;
                 try {
-                  rename(
-                    requested.current || file.name.replace(/\.[^.]+$/, ""),
-                  );
-                  open(await parse(file));
+                  open({ parsed: await parse(file) });
                 } catch (error) {
                   open({ message: String(error) });
                 }
               }}
             />
-            <main>
+            <main className={tab === 3 ? "more" : "wide"}>
               <aside>
                 {s.demo ? "Sample collection" : "Local collection"} ·{" "}
                 {s.radios.length} radios
@@ -251,6 +265,19 @@ function App({ initial }: { initial: State }) {
                     ][tab]
                   }
                 </h1>
+                {(tab === 1 || tab === 2) && (
+                  <div className="chips">
+                    {addProgram}
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        choose(tab === 1 ? "Programs" : "Channels", scope)
+                      }
+                    >
+                      Import {tab === 1 ? "programs" : "channels"}
+                    </button>
+                  </div>
+                )}
                 {tab === 0 && (
                   <button
                     className="download"
@@ -271,25 +298,33 @@ function App({ initial }: { initial: State }) {
               )}
               {tab === 0 && (
                 <section>
-                  {[CheckCircle2, Clock3, CircleHelp].map((Icon, i) => (
-                    <button
-                      key={i}
-                      aria-pressed={filter === labels[i]}
-                      onClick={() =>
-                        select(filter === labels[i] ? "" : labels[i])
-                      }
-                    >
-                      <Icon />
-                      <b>
-                        {
-                          s.radios.filter((r) => status(r, s) === labels[i])
-                            .length
+                  {[CheckCircle2, Clock3, CircleHelp, NoneIcon].map(
+                    (Icon, i) => (
+                      <button
+                        key={i}
+                        aria-pressed={filter === labels[i]}
+                        onClick={() =>
+                          select(filter === labels[i] ? "" : labels[i])
                         }
-                      </b>
-                      <small>{labels[i]}</small>
-                    </button>
-                  ))}
+                      >
+                        <Icon />
+                        <b>
+                          {
+                            s.radios.filter((r) => status(r, s) === labels[i])
+                              .length
+                          }
+                        </b>
+                        <small>{labels[i]}</small>
+                      </button>
+                    ),
+                  )}
                 </section>
+              )}
+              {tab === 0 && (
+                <p className="hint">
+                  Program installation · Open a radio to confirm its program or
+                  flag an update. Status is self-reported.
+                </p>
               )}
               {tab !== 3 && (
                 <label>
@@ -326,101 +361,88 @@ function App({ initial }: { initial: State }) {
                         </small>
                         <small>{r.program || "No program"}</small>
                         {badge(r)}
+                        {r.reviewed && <small>Details checked</small>}
                       </span>
                     </button>
                   ))}
                 </article>
               )}
-              {tab === 1 &&
-                programs.map((p) =>
-                  row(
-                    p.name,
-                    (p.channels.length
-                      ? p.channels.length +
-                        (p.reference ? " reference channels" : " channels")
-                      : "Channel file needed") +
-                      " · " +
-                      (s.radios
-                        .filter((r) => r.program === p.name)
-                        .map((r) => r.id)
-                        .join(", ") || "No radios"),
-                    () => open({ program: p }),
-                    p.name,
-                  ),
-                )}
-              {tab === 1 && !catalog.length && (
-                <div className="panel">
-                  <h2>No assignments yet</h2>
-                  <p>Add a Program to a radio or import a channel file.</p>
-                  {upload}
-                </div>
+              {tab === 1 && (
+                <Pages
+                  key={"p" + q}
+                  rows={programs.map((p) => {
+                    const ids = s.radios
+                      .filter((x) => x.program === p.name)
+                      .map((x) => x.id);
+                    return row(
+                      p.name,
+                      (p.channels.length
+                        ? p.channels.length +
+                          (p.reference ? " reference channels" : " channels")
+                        : "No channel list") +
+                        " · " +
+                        (ids.length
+                          ? ids.slice(0, 4).join(", ") +
+                            (ids.length > 4 ? " +" + (ids.length - 4) : "")
+                          : "No radios"),
+                      () => open({ program: p }),
+                      p.name,
+                    );
+                  })}
+                />
               )}
-              {tab === 2 &&
-                !q &&
-                (!catalog.length ||
-                  catalog.some((p) => !p.channels.length)) && (
-                  <div className="panel">
-                    <h3>
-                      {channels.length
-                        ? "Missing channel files"
-                        : "Add channel lists"}
-                    </h3>
-                    <p>
-                      Inventory files contain assignments only. Select a program
-                      to import its CSV, XLSX or delimited TXT. For a combined
-                      reference CSV, use Import.
-                    </p>
-                    {catalog
-                      .filter((p) => !p.channels.length)
-                      .map((p) =>
-                        row(
-                          p.name,
-                          "Choose channel file",
-                          () => attach(p.name),
-                          p.name,
-                        ),
-                      )}
-                    {!catalog.length && upload}
+              {tab === 2 && (
+                <>
+                  <div className="actions">
+                    <select
+                      className="scope"
+                      aria-label="Filter by program"
+                      value={scope}
+                      onChange={(e) => narrow(e.target.value)}
+                    >
+                      <option value="">All programs</option>
+                      {names.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                    <small>
+                      {channels.length} channels · View only in Radiofolio
+                    </small>
                   </div>
-                )}
-              {tab === 2 && channels.map(({ c, p }) => channel(p, c))}
-              {tab < 3 &&
-                (q || tab === 0) &&
-                ![radios, programs, channels][tab].length && (
-                  <p>No matches. Clear filters or import a file.</p>
-                )}
+                  {catalog.some((p) => !p.channels.length) && (
+                    <details open={!s.programs.some((p) => p.channels.length)}>
+                      <summary>Programs missing channel lists</summary>
+                      <div className="chips">
+                        {catalog
+                          .filter((p) => !p.channels.length)
+                          .map((p) => (
+                            <button onClick={() => attach(p.name)} key={p.name}>
+                              Import for {p.name}
+                            </button>
+                          ))}
+                      </div>
+                    </details>
+                  )}
+                  <Pages
+                    key={"c" + q + scope}
+                    rows={channels.map(({ p, c }) => channel(p, c))}
+                  />
+                </>
+              )}
+              {tab < 3 && ![radios, programs, channels][tab].length && (
+                <p>
+                  {q || filter
+                    ? "No matches. Clear filters or search again."
+                    : [
+                        "Add a radio to get started.",
+                        "Add a program or assign one in Radios.",
+                        "Import a channel file to view memories.",
+                      ][tab]}
+                </p>
+              )}
               {tab === 3 && (
                 <>
-                  <div className="panel">
-                    <h2>Import records</h2>
-                    <p>
-                      Supported formats{" "}
-                      <b>CSV, XLSX (first sheet) and delimited TXT</b>. Up to 3
-                      MB and 5,000 rows per file.
-                    </p>
-                    <div className="actions">
-                      {upload}
-                      <DownloadCSV />
-                    </div>
-                    <h3>Radio inventory</h3>
-                    <p>
-                      Replace the example row with your radios. Keep the headers
-                      and use a unique Device_ID and Model for each radio. Other
-                      fields can stay blank. Format IDs and firmware as text to
-                      preserve zeros. Quantity, if added, creates numbered
-                      units.
-                    </p>
-                    <p>
-                      Use the exact program name to link a radio to its channel
-                      file. Import adds new IDs. Edit existing radios from
-                      Radios.
-                    </p>
-                    <h3>Read-only channels</h3>
-                    <p>
-                      Use Location, Name and Frequency or Memory, Display_Name
-                      and RX_MHz. Import one program at a time.
-                    </p>
-                  </div>
+                  <Imports choose={choose} />
                   <div className="panel">
                     <h2>Local inventory</h2>
                     <DownloadCSV radios={s.radios} />
@@ -463,255 +485,90 @@ function App({ initial }: { initial: State }) {
                 <X />
               </button>
               {item.terms && <Terms />}
-              {item.edit && (
-                <Editor
-                  original={r}
-                  state={s}
-                  commit={(radio) =>
-                    r
-                      ? change(r, radio)
-                      : save({ ...base, radios: [...base.radios, radio] })
-                  }
-                />
-              )}
-              {r && !item.edit && (
-                <>
-                  <Picture radio={r} />
-                  <h2>{r.id}</h2>
-                  <p>
-                    {r.model} · {r.service}
-                  </p>
-                  {badge(r)}
-                  <button
-                    className="download"
-                    onClick={() => open({ radio: r, edit: true })}
-                  >
-                    Edit radio
-                  </button>
-                  {extras.map(
-                    (k) =>
-                      r.details?.[k] && (
-                        <p key={k}>
-                          <b>{k.replaceAll("_", " ")}</b>
-                          <br />
-                          {r.details[k]}
-                        </p>
-                      ),
-                  )}
-                  <h3>Assigned program</h3>
-                  <select
-                    aria-label="Assigned program"
-                    value={r.program}
-                    onChange={(e) =>
-                      change(r, { program: e.target.value, installed: "" })
+              <div key={sequence}>
+                {item.imports && <Imports choose={choose} />}
+                {item.parsed && (
+                  <Review
+                    kind={kind.current}
+                    state={s}
+                    names={names}
+                    initial={requested.current}
+                    file={item.parsed}
+                    save={save}
+                    close={close}
+                  />
+                )}
+                {item.message && <p role="alert">{item.message}</p>}
+                {item.newProgram && (
+                  <NewProgram
+                    demo={s.demo}
+                    names={s.demo ? [] : names}
+                    close={close}
+                    save={(x) =>
+                      save({ ...base, programs: [...base.programs, x] })
                     }
-                  >
-                    <option value="">Unassigned</option>
-                    {Array.from(
-                      new Set([...catalog.map((x) => x.name), r.program]),
-                    )
-                      .filter(Boolean)
-                      .map((n) => (
-                        <option key={n}>{n}</option>
-                      ))}
-                  </select>
-                  {catalog
-                    .filter((x) => x.name === r.program)
-                    .map((x) => (
-                      <div key={x.name}>
-                        {!x.channels.length ? (
-                          <button
-                            className="primary"
-                            onClick={() => attach(x.name)}
-                          >
-                            Import channels
-                          </button>
-                        ) : (
-                          row(
-                            x.reference
-                              ? "View reference channels"
-                              : "View channels",
-                            x.channels.length + " memories",
-                            () => open({ program: x }),
-                            x.name,
-                          )
-                        )}
-                        {x.revision && !x.reference && (
-                          <>
-                            <p>Manual record only. No hardware readback.</p>
-                            <button
-                              className="primary"
-                              onClick={() =>
-                                change(r, {
-                                  installed:
-                                    status(r, s) === "Current"
-                                      ? ""
-                                      : x.revision,
-                                })
-                              }
-                            >
-                              {status(r, s) === "Current"
-                                ? "Clear confirmation"
-                                : "Mark current"}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ))}
-                </>
-              )}
-              {p && (
-                <>
-                  <aside>{p.name}</aside>
-                  {p.reference && (
-                    <p>Reference only · Device contents unverified</p>
-                  )}
-                  {!c && (!p.channels.length || p.reference) && (
-                    <button className="primary" onClick={() => attach(p.name)}>
-                      Import channel file
-                    </button>
-                  )}
-                  <h2>{c ? c.slot + " · " + c.name : "Assigned radios"}</h2>
-                  {s.radios
-                    .filter((x) => x.program === p.name)
-                    .map((x) =>
-                      row(x.id, status(x, s), () => open({ radio: x }), x.id),
-                    )}
-                  {c ? (
-                    Object.entries(c.fields).map(([k, v]) => (
-                      <p key={k}>
-                        {k} · {v || "—"}
-                      </p>
-                    ))
-                  ) : (
-                    <>
-                      <h3>Channels · Read only</h3>
-                      {p.channels.map((x) => channel(p, x))}
-                    </>
-                  )}
-                </>
-              )}
-              {item.references && (
-                <>
-                  <h2>Review channel references</h2>
-                  <p>
-                    Reference lists do not verify installations. Existing
-                    channel files are preserved.
-                  </p>
-                  {s.demo && <p>This replaces the sample collection.</p>}
-                  {item.references.map((x) => (
-                    <p key={x.name}>
-                      <b>{x.name}</b> · {x.channels.length} channels ·{" "}
-                      {incoming.includes(x)
-                        ? base.radios.filter((r) => r.program === x.name)
-                            .length + " linked radios"
-                        : "Already loaded · skipped"}
-                    </p>
-                  ))}
-                  <button
-                    disabled={!incoming.length}
-                    className="primary"
-                    onClick={async () => {
-                      await save({
-                        ...base,
-                        programs: [...base.programs, ...incoming],
-                      });
-                      go(1);
-                    }}
-                  >
-                    Add references
-                  </button>
-                </>
-              )}
-              {item.message && <p>{item.message}</p>}
-              {(item.radios || item.channels) && (
-                <>
-                  <h2>Review import</h2>
-                  {s.demo && <p>This replaces the sample collection.</p>}
-                  {item.radios && (
+                  />
+                )}
+                {(item.edit || r) && (
+                  <Editor
+                    original={r}
+                    cancel={close}
+                    state={s}
+                    commit={(radio) =>
+                      r
+                        ? change(r, radio)
+                        : save({ ...base, radios: [...base.radios, radio] })
+                    }
+                  />
+                )}
+                {p && !c && (
+                  <ProgramView
+                    p={p}
+                    radios={s.radios.filter((x) => x.program === p.name)}
+                    edit={(radio) => open({ radio })}
+                    attach={() => attach(p.name)}
+                    show={(channel) => open({ program: p, channel })}
+                  />
+                )}
+                {p && c && (
+                  <>
+                    <aside>
+                      {p.name} ·{" "}
+                      {p.reference ? "Reference only" : "Channel details"}
+                    </aside>
+                    <h2>
+                      {c.slot} · {c.name}
+                    </h2>
                     <p>
-                      Program names will appear automatically. Import channel
-                      files separately to see memories.
+                      View only in Radiofolio. This label says nothing about
+                      transmit permission or the radio’s settings.
                     </p>
-                  )}
-                  {item.radios && (
-                    <>
-                      <p>
-                        {item.radios.length} radios ·{" "}
-                        {item.radios
-                          .slice(0, 4)
-                          .map((x) => x.id)
-                          .join(", ")}
-                      </p>
-                      {collision && (
-                        <p>Duplicate device ID. Choose unique IDs.</p>
-                      )}
-                      <button
-                        disabled={collision}
-                        className="primary"
-                        onClick={() =>
-                          save({
-                            ...base,
-                            radios: base.radios.concat(item.radios!),
-                          })
-                        }
-                      >
-                        Add radios
-                      </button>
-                    </>
-                  )}
-                  {item.channels && (
-                    <>
-                      <p>
-                        {item.channels.length} channels ·{" "}
-                        {item.channels
-                          .slice(0, 4)
-                          .map((x) => x.name)
-                          .join(", ")}
-                      </p>
-                      <label>
-                        Program
-                        <datalist id="assignments">
-                          {catalog.map((p) => (
-                            <option key={p.name}>{p.name}</option>
-                          ))}
-                        </datalist>
-                        <input
-                          list="assignments"
-                          value={name}
-                          onChange={(e) => rename(e.target.value)}
-                        />
-                      </label>
-                      {prior && (
-                        <p>
-                          Replaces the current channel list. Previously
-                          confirmed radios will need updating. No older file is
-                          retained.
-                        </p>
-                      )}
-                      <button
-                        disabled={!name.trim()}
-                        className="primary"
-                        onClick={() =>
-                          save({
-                            ...base,
-                            programs: [
-                              ...base.programs.filter((x) => x !== prior),
-                              {
-                                name: name.trim(),
-                                channels: item.channels!,
-                                revision: crypto.randomUUID(),
-                              },
-                            ],
-                          })
-                        }
-                      >
-                        {prior ? "Replace program" : "Add program"}
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
+                    <p>
+                      Assigned radios ·{" "}
+                      {s.radios
+                        .filter((r) => r.program === p.name)
+                        .map((r) => r.id)
+                        .join(", ") || "None"}
+                    </p>
+                    <dl>
+                      {Object.entries(c.fields)
+                        .filter(([, v]) => v)
+                        .map(([k, v]) => (
+                          <div key={k}>
+                            <dt>{k}</dt>
+                            <dd>{v}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                    <button
+                      className="download"
+                      onClick={() => open({ program: p })}
+                    >
+                      View program
+                    </button>
+                  </>
+                )}
+              </div>
             </dialog>
           </div>
           {step >= 0 && (
