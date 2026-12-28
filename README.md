@@ -34,3 +34,11 @@ Open a radio to edit it directly. Programming status is self-reported. Current m
 Programs can be created without channels. Legacy UV-5R and TYT program labels map to Ham Analog and Ham Digital. Radio model fields are unchanged. Channel pages display 16 entries, with six per program dialog. View only describes app editing capabilities.
 
 Import offers four CSV templates. Inventory combines Radio, Program and Channel rows using Record_Type. Radios match Device_ID without case sensitivity. Programs can assign existing Device_ID values. Channels group by Program or use the selected destination. Imports are reviewed before committing. Replacements apply to the complete included channel lists. Keep source files separately.
+
+## December 28, 2026 · Factory settings and device transfer
+
+Factory settings records the owner's report of stock programming. Unassigned means no assignment has been recorded. Neither changes hardware. CSV radio imports accept Factory settings in Program.
+
+More → Transfer between devices creates an encrypted .radiofolio file using Web Crypto (PBKDF2-SHA256 with 600,000 iterations and a random 16-byte salt, AES-256-GCM with a random 12-byte IV). It includes the complete working collection and theme. Keep the file private and save the password separately. CSV exports are plain text.
+
+On another device, select Restore backup, preview the file and explicitly confirm replacement. This is a snapshot, with no automatic merge or cloud access. An IndexedDB transaction retains one local pre-restore collection for undo. Undo replaces subsequent changes. Browser storage, including recovery data, is outside the encrypted file. Backup size limit is 100 MB.

@@ -115,7 +115,9 @@ export function NewProgram({
   const [title, set] = useState(""),
     [description, describe] = useState("");
   const name = alias(title);
-  const duplicate = names.some((n) => n.toLowerCase() === name.toLowerCase());
+  const duplicate =
+    name.toLowerCase() === "factory settings" ||
+    names.some((n) => n.toLowerCase() === name.toLowerCase());
   return (
     <form
       onSubmit={(e) => {

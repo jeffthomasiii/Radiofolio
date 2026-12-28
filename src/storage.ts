@@ -45,3 +45,50 @@ export async function restore(): Promise<State> {
     db.close();
   }
 }
+
+// Rotate the recovery copy and active inventory in one transaction.
+export type Snapshot = {
+  state: State;
+  dark: boolean;
+  created: string;
+  format: 1;
+};
+export async function exchange(current: Snapshot, incoming?: Snapshot) {
+  const db = await database();
+  try {
+    return await new Promise<Snapshot>((resolve, reject) => {
+      const tx = db.transaction("collection", "readwrite");
+      const store = tx.objectStore("collection");
+      let next = incoming;
+      tx.oncomplete = () => resolve(next!);
+      tx.onabort = () => reject(tx.error);
+      const request = store.get("recovery");
+      request.onsuccess = () => {
+        next = next ?? request.result;
+        if (!next) {
+          tx.abort();
+          return;
+        }
+        store.put(current, "recovery");
+        store.put(next.state, "active");
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+export async function recoveryAvailable() {
+  const db = await database();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const q = db
+        .transaction("collection")
+        .objectStore("collection")
+        .count("recovery");
+      q.onsuccess = () => resolve(q.result > 0);
+      q.onerror = () => reject(q.error);
+    });
+  } finally {
+    db.close();
+  }
+}

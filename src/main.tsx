@@ -1,3 +1,5 @@
+import { Transfer } from "./transfer";
+import { assignment, factoryLabel } from "./data";
 import { Tour } from "./tour";
 import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
@@ -16,6 +18,7 @@ import {
   Clock3,
   CircleHelp,
   Ellipsis as NoneIcon,
+  Factory,
 } from "lucide-react";
 import {
   demo,
@@ -42,7 +45,13 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 const tabs = ["Radios", "Programs", "Channels", "More"];
-const labels = ["Current", "Update required", "Needs check", "Unassigned"];
+const labels = [
+  "Current",
+  "Update required",
+  "Needs check",
+  "Unassigned",
+  factoryLabel,
+];
 function App({ initial }: { initial: State }) {
   const [s, set] = useState(() => normalize(initial));
   const [step, guide] = useState(-1);
@@ -57,6 +66,7 @@ function App({ initial }: { initial: State }) {
     radio?: Radio;
     edit?: boolean;
     terms?: boolean;
+    transfer?: boolean;
     program?: Program;
     channel?: Channel;
     newProgram?: boolean;
@@ -113,7 +123,7 @@ function App({ initial }: { initial: State }) {
       match(
         r.id,
         r.model,
-        r.program,
+        assignment(r),
         r.service,
         r.details?.Owner || "",
         r.details?.Serial_Number || "",
@@ -298,7 +308,7 @@ function App({ initial }: { initial: State }) {
               )}
               {tab === 0 && (
                 <section>
-                  {[CheckCircle2, Clock3, CircleHelp, NoneIcon].map(
+                  {[CheckCircle2, Clock3, CircleHelp, NoneIcon, Factory].map(
                     (Icon, i) => (
                       <button
                         key={i}
@@ -359,7 +369,11 @@ function App({ initial }: { initial: State }) {
                         <small>
                           {r.model} · {r.service}
                         </small>
-                        <small>{r.program || "No program"}</small>
+                        <small>
+                          {r.factory
+                            ? "Original programming"
+                            : r.program || "No program"}
+                        </small>
                         {badge(r)}
                         {r.reviewed && <small>Details checked</small>}
                       </span>
@@ -442,6 +456,19 @@ function App({ initial }: { initial: State }) {
               )}
               {tab === 3 && (
                 <>
+                  <div className="panel">
+                    <h2>Transfer between devices</h2>
+                    <p>
+                      Move all records and photos with an encrypted file. Manual
+                      transfer keeps you in control of where it is saved.
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() => open({ transfer: true })}
+                    >
+                      Transfer between devices
+                    </button>
+                  </div>
                   <Imports choose={choose} />
                   <div className="panel">
                     <h2>Local inventory</h2>
@@ -472,20 +499,40 @@ function App({ initial }: { initial: State }) {
                   </div>
                   <h2>About this preview</h2>
                   <p>
-                    Data stays in this browser. Clearing site data removes it.
-                    Keep your source files. Current means you marked the
-                    assigned program as installed. Radiofolio cannot read or
-                    program hardware.
+                    Data stays here unless you export it. Clearing site data
+                    removes local records and undo copies. Keep your source
+                    files. Current means you marked the assigned program as
+                    installed. Radiofolio cannot read or program hardware.
                   </p>
                 </>
               )}
             </main>
-            <dialog ref={dialog}>
+            <dialog ref={dialog} onClose={() => show({})}>
               <button className="close" aria-label="Close" onClick={close}>
                 <X />
               </button>
               {item.terms && <Terms />}
               <div key={sequence}>
+                {item.transfer && (
+                  <Transfer
+                    state={s}
+                    dark={dark}
+                    done={(x) => {
+                      set(x.state);
+                      theme(x.dark);
+                      try {
+                        localStorage.theme = x.dark ? "dark" : "light";
+                      } catch {}
+                      search("");
+                      select("");
+                      narrow("");
+                      open({
+                        message:
+                          "Collection restored. Open Radios to review, or choose Transfer between devices to undo.",
+                      });
+                    }}
+                  />
+                )}
                 {item.imports && <Imports choose={choose} />}
                 {item.parsed && (
                   <Review

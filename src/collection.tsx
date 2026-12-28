@@ -1,3 +1,4 @@
+import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
 import { Radio, State, extras, standard, status, version } from "./data";
 import { Gear } from "./gear";
@@ -112,12 +113,23 @@ export function Editor({
         <label>
           Assigned program
           <select
-            value={r.program}
-            onChange={(e) =>
-              set({ ...r, program: e.target.value, installed: "" })
-            }
+            value={assignment(r)}
+            onChange={(e) => {
+              const factory = e.target.value === factoryLabel;
+              const program = factory ? "" : e.target.value;
+              set({
+                ...r,
+                factory,
+                program,
+                installed:
+                  program && original?.program === program
+                    ? original.installed
+                    : "",
+              });
+            }}
           >
             <option value="">Unassigned</option>
+            <option>{factoryLabel}</option>
             {Array.from(
               new Set([
                 ...standard,
@@ -125,7 +137,7 @@ export function Editor({
                 ...state.radios.map((x) => x.program),
               ]),
             )
-              .filter(Boolean)
+              .filter((n) => n && n !== factoryLabel)
               .map((n) => (
                 <option key={n}>{n}</option>
               ))}
@@ -134,7 +146,12 @@ export function Editor({
       </div>
       <div className="notice">
         <b>Programming status</b>
-        {r.program ? (
+        {r.factory ? (
+          <small>
+            Records that this radio uses its original factory programming.
+            Saving does not reset or change the radio.
+          </small>
+        ) : r.program ? (
           <>
             <select
               aria-label="Programming status"
@@ -165,7 +182,10 @@ export function Editor({
             </small>
           </>
         ) : (
-          <small>Select a program to record its installation status.</small>
+          <small>
+            No program recorded. Choose Factory settings for a radio still using
+            its original programming.
+          </small>
         )}
       </div>
       <details>
@@ -261,7 +281,7 @@ export function DownloadCSV({ radios }: { radios?: Radio[] }) {
           r.id,
           r.model,
           r.service,
-          r.program,
+          assignment(r),
           ...extras.map((k) => r.details?.[k] || ""),
         ])
       : [
@@ -313,9 +333,10 @@ export function Terms() {
         communications.
       </p>
       <p>
-        Records and compressed photos stay in this browser on this device.
-        Anyone with access to this browser profile may see them. Clearing site
-        data or losing the device can erase them. Keep your own copies.
+        Records and photos stay in this browser unless you export or share them.
+        Keep backups private. CSV exports are unencrypted. Anyone with access to
+        this browser profile may see them. Clearing site data or losing the
+        device can erase them. Keep your own copies.
       </p>
       <p>
         The app is provided as is. Accuracy and uninterrupted availability are

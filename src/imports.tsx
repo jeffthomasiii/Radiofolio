@@ -1,3 +1,4 @@
+import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
 import Papa from "papaparse";
 import { parse, State, Program, Radio, extras, alias, empty } from "./data";
@@ -58,7 +59,7 @@ export function Imports({ choose }: { choose: (k: Kind) => void }) {
             {
               [
                 "Automatically detects radios, programs or channels. For mixed files, use Radio, Program or Channel in Record_Type.",
-                "Device_ID and Model required. Matching IDs update supplied details and keep photos.",
+                "Device_ID and Model required. Use Factory settings in Program for stock radios. Matching IDs keep photos.",
                 "Program names and descriptions. Optionally assign one existing Device_ID per row.",
                 "One list per program. Include Program or select a destination for a CHIRP file. Replaces each included list.",
               ][i]
@@ -134,7 +135,13 @@ export function prepare(
       );
     const id = field("device_id", "id"),
       model = field("model"),
-      name = named(field("reference_program", "program"));
+      rawName = field("reference_program", "program"),
+      name =
+        type !== "channel" &&
+        /^(factory|factory settings)$/i.test(rawName) &&
+        !programs.has(rawName)
+          ? factoryLabel
+          : named(rawName);
     if (type === "radio") {
       const qty = Number(field("quantity") || 1);
       if (!id || !model || !Number.isInteger(qty) || qty < 1 || qty > 100)
@@ -172,12 +179,16 @@ export function prepare(
     } else if (type === "program") {
       if (!name || model || field("memory", "location"))
         fail("Expected a program name and optional Device_ID.");
-      add(name);
-      const prior = programs.get(name)!;
-      programs.set(name, {
-        ...prior,
-        description: field("description") || prior.description,
-      });
+      if (name === factoryLabel && !id)
+        fail("Factory settings requires a Device_ID.");
+      if (name !== factoryLabel) {
+        add(name);
+        const prior = programs.get(name)!;
+        programs.set(name, {
+          ...prior,
+          description: field("description") || prior.description,
+        });
+      }
       if (id) {
         const k = id.toLowerCase();
         if (assigned.has(k) && assigned.get(k) !== name)
@@ -194,6 +205,8 @@ export function prepare(
         fail("Enter a program for each channel.");
       if (!name) needsTarget = true;
       const target = name || named(destination);
+      if (target.toLowerCase() === factoryLabel.toLowerCase())
+        fail("Choose a named program for channel lists.");
       if (!lists.has(target)) lists.set(target, new Map());
       const list = lists.get(target)!;
       if (list.has(slot)) fail("Repeated memory in " + target);
@@ -211,10 +224,16 @@ export function prepare(
     const r = radios.get(id);
     if (!r)
       throw Error("Unknown device ID " + id + ". Check the ID in Radios.");
-    add(name);
-    if (r.program !== name) {
-      log.push(r.id + " · " + (r.program || "Unassigned") + " → " + name);
-      radios.set(id, { ...r, program: name, installed: "" });
+    const factory = name === factoryLabel;
+    if (!factory) add(name);
+    if (assignment(r) !== name) {
+      log.push(r.id + " · " + (assignment(r) || "Unassigned") + " → " + name);
+      radios.set(id, {
+        ...r,
+        factory,
+        program: factory ? "" : name,
+        installed: "",
+      });
     } else log.push(r.id + " · " + name + " unchanged");
   }
   for (const [name, rows] of lists) {

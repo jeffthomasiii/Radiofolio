@@ -743,3 +743,33 @@ dd {
     padding: 0 9px;
   }
 }
+.b3 {
+  background: var(--soft);
+  color: var(--muted);
+}
+.b4 {
+  background: #dceaf6;
+  color: #244665;
+}
+section {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1120px) {
+  section {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  section button {
+    grid-column: span 2;
+  }
+  section button:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 420px) {
+  section button {
+    padding-inline: 1px;
+  }
+  section small {
+    font-size: 10px;
+  }
+}

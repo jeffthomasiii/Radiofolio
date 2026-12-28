@@ -29,6 +29,7 @@ export type Radio = {
   details?: Partial<Record<(typeof extras)[number], string>>;
   photo?: string;
   reviewed?: boolean;
+  factory?: boolean;
   id: string;
   model: string;
   service: string;
@@ -107,7 +108,12 @@ export function normalize(s: State) {
 export function version(name: string, s: State) {
   return s.programs.find((p) => p.name === name)?.revision || "manual";
 }
+export const factoryLabel = "Factory settings";
+export function assignment(r: Radio) {
+  return r.factory ? factoryLabel : r.program;
+}
 export function status(r: Radio, s: State) {
+  if (r.factory) return factoryLabel;
   if (!r.program) return "Unassigned";
   if (!r.installed) return "Needs check";
   return r.installed === version(r.program, s) ? "Current" : "Update required";
