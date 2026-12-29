@@ -59,7 +59,7 @@ function valid(x: Snapshot) {
           text,
         ) &&
         (!r.photo ||
-          (text(r.photo) && /^data:image\/jpeg;base64,/.test(r.photo))) &&
+          (text(r.photo) && /^data:image\/(jpeg|png);base64,/.test(r.photo))) &&
         (!r.details || strings(r.details)) &&
         (!r.factory || !r.program),
     ) &&

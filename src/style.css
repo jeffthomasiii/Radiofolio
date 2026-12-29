@@ -955,3 +955,7 @@ section {
     font-size: 10px;
   }
 }
+
+.dark figure:has(.photo) {
+  background: radial-gradient(ellipse at center, #536c62, var(--soft));
+}

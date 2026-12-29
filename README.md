@@ -49,7 +49,7 @@ Open the published site online once. Under More, wait for Available offline. Use
 
 The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
 
-For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.1.apk. Keep the same signing identity for upgrades or export before uninstalling.
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.2.apk. Keep the same signing identity for upgrades or export before uninstalling.
 
 ### Backup acceptance check
 
@@ -64,3 +64,16 @@ For local Android builds, use npm ci, npm run pages, then bash android/build.sh.
 - Program cards show device labels. Review a possible name mismatch and save the desired assignment explicitly. Changing assignments clears the installed version until confirmed.
 - Channels groups list management under Manage. More collapses imports and CSV export while keeping encrypted transfer visible.
 - [Android preview](./downloads/) uses a separate application ID (com.jeffthomasiii.radiofolio.preview021) and temporary signing key. Keep 0.2.0 or the PWA installed while testing. Transfer an encrypted backup manually and verify records before removing an older copy.
+
+## December 29, 2026 · Radiofolio 0.2.2
+
+PNG and WebP uploads keep transparency as PNG. The editor trims near-invisible outer padding to fit tall equipment on cards. JPEG uploads and previously saved JPEGs continue to work. Replace any flattened photo with its transparent original once. The original file on disk stays unchanged.
+
+Use 0.2.2 or newer on both ends for backups containing PNGs. Earlier versions accept JPEG photos only. The Android 0.2.2 preview installs separately as com.jeffthomasiii.radiofolio.preview022. Keep the previous installation until you verify your transfer.
+
+### Photo regression check
+
+1. Choose a PNG with transparent padding and soft edges. Save it on one radio and a JPEG on another.
+2. Reload and switch themes. Check the gradient behind the PNG, full antenna, keypad and base.
+3. Create an encrypted backup and preview it in an independent test installation. Confirm the photo count before restoring over test data.
+4. Restore, reload and verify both images, assignments and statuses. Cancel a replacement and verify the original remains.
