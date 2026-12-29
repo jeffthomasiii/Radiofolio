@@ -8,7 +8,7 @@ const steps = [
   [
     "article .card",
     "Edit a radio",
-    "Select a radio. Choose Current only if the intended program is installed. Checking equipment details is separate. Save or cancel below.",
+    "Select a radio. Choose Current only if the intended program is installed. Open Photo for a model image or individual photo. Assign images in bulk from More → Radio Image Library.",
   ],
   [
     "main .row, main .panel",

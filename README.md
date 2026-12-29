@@ -49,7 +49,7 @@ Open the published site online once. Under More, wait for Available offline. Use
 
 The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
 
-For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.2.apk. Keep the same signing identity for upgrades or export before uninstalling.
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.3.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
 
 ### Backup acceptance check
 
@@ -77,3 +77,16 @@ Use 0.2.2 or newer on both ends for backups containing PNGs. Earlier versions ac
 2. Reload and switch themes. Check the gradient behind the PNG, full antenna, keypad and base.
 3. Create an encrypted backup and preview it in an independent test installation. Confirm the photo count before restoring over test data.
 4. Restore, reload and verify both images, assignments and statuses. Cancel a replacement and verify the original remains.
+
+## December 29, 2026 · Radiofolio 0.3.0
+
+Open **More → Radio Image Library** to assign a shared image to several radios. The Grey, Quartz and Amber UV-5G Mini illustrations are bundled for offline use. Add your own JPG, PNG or WebP once. Edit a shared image to replace it for all linked radios. Select a radio and expand **Photo** to switch between its shared image and a personal photo. Only the display changes. Program assignments and confirmation status stay intact.
+
+Custom images and links stay local and are included in encrypted transfers. Use 0.3.0 or newer to restore a library. Older backups remain readable. CSV exports omit images. Back up before restoring because restore replaces the receiving collection. Android 0.3.0 uses the 0.2.2 preview package and signing identity.
+
+### Image library regression checks
+
+1. In a scratch collection assign Grey to two radios, cancel a change to Amber, then save the change. Verify both after reload.
+2. Assign a custom image to two more radios. Replace the image and check both cards. Save a personal photo on one and switch back and forth.
+3. Reimport matching device IDs. Verify the image links remain. Restore an encrypted backup in another profile and compare links and individual photos.
+4. Delete a custom image and check that only its links disappear. Restore an older 0.2.2 backup to check compatibility.

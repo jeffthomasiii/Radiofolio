@@ -1,4 +1,5 @@
-import {saveFile} from "./device";
+import { miniImages } from "./library";
+import { saveFile } from "./device";
 import { useEffect, useState } from "react";
 import { State } from "./data";
 import { Snapshot, exchange, recoveryAvailable } from "./storage";
@@ -44,8 +45,26 @@ function valid(x: Snapshot) {
   const strings = (v: unknown) =>
     obj(v) && Object.values(v as object).every(text);
   const s = x?.state;
+  const ids = new Set(miniImages.map((i) => i.id));
+  if (s?.library !== undefined) {
+    if (!Array.isArray(s.library)) return false;
+    for (const i of s.library) {
+      if (
+        !i ||
+        !text(i.id) ||
+        !i.id ||
+        ids.has(i.id) ||
+        !text(i.name) ||
+        !i.name.trim() ||
+        !text(i.src) ||
+        !/^data:image\/(jpeg|png);base64,/.test(i.src)
+      )
+        return false;
+      ids.add(i.id);
+    }
+  }
   return (
-    x?.format === 1 &&
+    (x?.format === 1 || x?.format === 2) &&
     text(x.created) &&
     Number.isFinite(Date.parse(x.created)) &&
     typeof x.dark === "boolean" &&
@@ -58,6 +77,8 @@ function valid(x: Snapshot) {
         [r.id, r.model, r.program, r.service, r.installed, r.color].every(
           text,
         ) &&
+        (r.imageId === undefined || ids.has(r.imageId)) &&
+        (r.usePersonal === undefined || typeof r.usePersonal === "boolean") &&
         (!r.photo ||
           (text(r.photo) && /^data:image\/(jpeg|png);base64,/.test(r.photo))) &&
         (!r.details || strings(r.details)) &&
@@ -95,6 +116,8 @@ function summary(s: State) {
     s.radios.length + " radios",
     s.radios.filter((r) => r.photo).length +
       (s.radios.filter((r) => r.photo).length === 1 ? " photo" : " photos"),
+    (s.library?.length || 0) + " custom images",
+    s.radios.filter((r) => r.imageId).length + " image assignments",
     s.programs.length + " program records",
     s.programs.reduce((n, p) => n + p.channels.length, 0) + " channels",
   ].join(" · ");
@@ -132,7 +155,8 @@ export function Transfer({
     report("");
   }
   const snapshot = (): Snapshot => ({
-    format: 1,
+    format:
+      state.library?.length || state.radios.some((r) => r.imageId) ? 2 : 1,
     state,
     dark,
     created: new Date().toISOString(),
@@ -163,7 +187,7 @@ export function Transfer({
     }
   }
   function download() {
-    void saveFile(ready!,ready!.name);
+    void saveFile(ready!, ready!.name);
   }
   const exporting = mode === "export";
   return (
@@ -175,9 +199,10 @@ export function Transfer({
         and restore the latest file. Avoid public links.
       </p>
       <small>
-        Includes photos, radio details, program assignments, confirmations,
-        channel lists and theme. Changes do not sync automatically. The working
-        collection and recovery copy stay in this browser.
+        Use 0.3.0 or newer to restore shared images. Backups include the image library, photos, radio details, program assignments,
+        confirmations, channel lists and theme. Changes do not sync
+        automatically. The working collection and recovery copy stay in this
+        browser.
       </small>
       {!mode ? (
         <div className="actions">

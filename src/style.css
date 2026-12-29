@@ -959,3 +959,96 @@ section {
 .dark figure:has(.photo) {
   background: radial-gradient(ellipse at center, #536c62, var(--soft));
 }
+.libRow {
+  margin: 14px 0;
+}
+.gallery,
+.miniChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.gallery button,
+.miniChoices button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  gap: 4px;
+  padding: 5px 5px 10px;
+  font-size: 13px;
+  min-width: 0;
+}
+.gallery button:hover,
+.miniChoices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.gallery button small {
+  font-size: 11px;
+  margin: 0;
+}
+.library .gallery img.photo {
+  height: clamp(95px, 25vw, 152px);
+}
+.gallery figure {
+  padding: 6px;
+  margin-bottom: 4px;
+}
+.miniChoices img {
+  height: 72px;
+  object-fit: contain;
+}
+.library .libraryCheck {
+  display: flex;
+  min-height: 55px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.libraryCheck input {
+  flex: none;
+}
+.libraryCheck span {
+  min-width: 0;
+}
+.libraryName {
+  display: block;
+  font-weight: 700;
+}
+.libraryBack {
+  padding: 0;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.library footer {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.library footer button {
+  font-size: 14px;
+  padding: 0 6px;
+}
+@media (max-width: 370px) {
+  .gallery,
+  .miniChoices {
+    gap: 4px;
+  }
+  .gallery button,
+  .miniChoices button {
+    font-size: 12px;
+  }
+  .gallery button small {
+    font-size: 10px;
+  }
+}
+.gallery strong {
+  display:block;
+  margin:0;
+  font-size:15px;
+  letter-spacing:-.25px;
+}

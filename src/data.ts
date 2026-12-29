@@ -28,6 +28,8 @@ export const extras = [
 export type Radio = {
   details?: Partial<Record<(typeof extras)[number], string>>;
   photo?: string;
+  imageId?: string;
+  usePersonal?: boolean;
   reviewed?: boolean;
   factory?: boolean;
   id: string;
@@ -37,7 +39,13 @@ export type Radio = {
   installed: string;
   color: string;
 };
-export type State = { radios: Radio[]; programs: Program[]; demo: boolean };
+export type ModelImage = { id: string; name: string; src: string };
+export type State = {
+  library?: ModelImage[];
+  radios: Radio[];
+  programs: Program[];
+  demo: boolean;
+};
 export const empty: State = { radios: [], programs: [], demo: false };
 const programs = ["Field", "Crew", "Road", "Local FM", "Digital"].map(
   (name, i) => ({

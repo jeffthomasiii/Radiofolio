@@ -6,53 +6,16 @@ import { Gear } from "./gear";
 import Papa from "papaparse";
 import { Camera, Download, RadioTower } from "lucide-react";
 
-export function Picture({ radio: r }: { radio: Radio }) {
-  return r.photo ? (
-    <img className="photo" src={r.photo} alt={r.id} />
+import { photo } from "./photo";
+import { images, miniImages } from "./library";
+export function Picture({ radio: r, state }: { radio: Radio; state: State }) {
+  const model = images(state).find((i) => i.id === r.imageId);
+  const src = (r.usePersonal && r.photo) || model?.src || r.photo;
+  return src ? (
+    <img className="photo" src={src} alt={r.id} />
   ) : (
     <Gear color={r.color} mobile={r.model.includes("50V2")} />
   );
-}
-async function photo(file: File) {
-  if (file.size > 15000000 || !/^image\/(jpeg|png|webp)$/.test(file.type))
-    throw Error();
-  const image = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 960 / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    if (file.type === "image/jpeg") return canvas.toDataURL("image/jpeg", 0.84);
-
-    // Ignore faint edge noise when finding bounds. Retain soft edges with a small inset.
-    const { width, height } = canvas;
-    const pixels = ctx.getImageData(0, 0, width, height);
-    let left = width, right = -1, top = height, bottom = -1;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (pixels.data[4 * (y * width + x) + 3] < 10) continue;
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        top = Math.min(top, y);
-        bottom = Math.max(bottom, y);
-      }
-    }
-    if (right < 0) return canvas.toDataURL("image/png");
-    left = Math.max(0, left - 3);
-    top = Math.max(0, top - 3);
-    right = Math.min(width - 1, right + 3);
-    bottom = Math.min(height - 1, bottom + 3);
-    if (left || top || right < width - 1 || bottom < height - 1) {
-      canvas.width = right - left + 1;
-      canvas.height = bottom - top + 1;
-      ctx.putImageData(pixels, -left, -top);
-    }
-    return canvas.toDataURL("image/png");
-  } finally {
-    image.close();
-  }
 }
 export function Editor({
   cancel,
@@ -169,7 +132,14 @@ export function Editor({
         </label>
       </div>
       {r.program &&
-        Array.from(new Set([...state.programs.map((p) => p.name), ...state.radios.map((x) => x.program)])).filter(Boolean).map(name => ({ name }))
+        Array.from(
+          new Set([
+            ...state.programs.map((p) => p.name),
+            ...state.radios.map((x) => x.program),
+          ]),
+        )
+          .filter(Boolean)
+          .map((name) => ({ name }))
           .filter(
             (p) =>
               p.name !== r.program &&
@@ -230,9 +200,54 @@ export function Editor({
         )}
       </div>
       <details>
-        <summary>Photo</summary>{" "}
+        <summary>Photo</summary>
+        <label>
+          Model image
+          <select
+            value={r.imageId || ""}
+            onChange={(e) =>
+              set({
+                ...r,
+                imageId: e.target.value || undefined,
+                usePersonal: false,
+              })
+            }
+          >
+            <option value="">No model image</option>
+            {images(state).map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {/uv[ -]?5g[ -]?mini/i.test(r.model) && (
+          <div className="miniChoices">
+            {miniImages.map((i) => (
+              <button
+                type="button"
+                key={i.id}
+                aria-pressed={r.imageId === i.id && !r.usePersonal}
+                onClick={() => set({ ...r, imageId: i.id, usePersonal: false })}
+              >
+                <img src={i.src} alt="" />
+                {i.name.split(" · ")[1]}
+              </button>
+            ))}
+          </div>
+        )}
+        {r.photo && r.imageId && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!r.usePersonal}
+              onChange={(e) => set({ ...r, usePersonal: e.target.checked })}
+            />
+            Show individual photo instead
+          </label>
+        )}
         <figure>
-          <Picture radio={r} />
+          <Picture radio={r} state={state} />
         </figure>
         <label className="picker">
           <Camera />
@@ -249,7 +264,11 @@ export function Editor({
               warn("");
               try {
                 const data = await photo(file);
-                set((prev) => ({ ...prev, photo: data }));
+                set((prev) => ({
+                  ...prev,
+                  photo: data,
+                  usePersonal: !!prev.imageId,
+                }));
               } catch {
                 warn("Choose a readable JPG, PNG or WebP up to 15 MB.");
               } finally {
@@ -259,14 +278,18 @@ export function Editor({
           />
         </label>
         {r.photo && (
-          <button type="button" onClick={() => set({ ...r, photo: undefined })}>
-            Remove photo
+          <button
+            type="button"
+            onClick={() => set({ ...r, photo: undefined, usePersonal: false })}
+          >
+            Remove individual photo
           </button>
         )}
         <small>
           {loading
             ? "Preparing photo…"
-            : error || "Saved locally. PNG and WebP keep transparent backgrounds."}
+            : error ||
+              "For shared images, open More → Radio Image Library. PNG and WebP keep transparency."}
         </small>
       </details>
       <details>

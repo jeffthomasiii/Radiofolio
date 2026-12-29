@@ -266,6 +266,7 @@ export function prepare(
   }
   return {
     next: {
+      library: state.library,
       demo: false,
       radios: [...radios.values()],
       programs: [...programs.values()],

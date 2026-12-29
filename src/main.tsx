@@ -1,3 +1,4 @@
+import { ImageLibrary, images } from "./library";
 import { Device } from "./device";
 import { Transfer } from "./transfer";
 import { assignment, factoryLabel } from "./data";
@@ -68,6 +69,7 @@ function App({ initial }: { initial: State }) {
     edit?: boolean;
     terms?: boolean;
     transfer?: boolean;
+    library?: boolean;
     program?: Program;
     channel?: Channel;
     newProgram?: boolean;
@@ -163,7 +165,7 @@ function App({ initial }: { initial: State }) {
   const r = item.radio,
     p = item.program,
     c = item.channel;
-  const base = s.demo ? empty : s;
+  const base = s.demo ? { ...empty, library: s.library } : s;
   const names = catalog.map((p) => p.name);
   const missing = catalog.filter((x) => !x.channels.length);
   const conflicts = s.radios.flatMap((r) => {
@@ -409,7 +411,7 @@ function App({ initial }: { initial: State }) {
                       onClick={() => open({ radio: r })}
                     >
                       <figure>
-                        <Picture radio={r} />
+                        <Picture radio={r} state={s} />
                       </figure>
                       <span className="info">
                         <b>{r.id}</b>
@@ -518,6 +520,18 @@ function App({ initial }: { initial: State }) {
                     </span>
                     <ChevronRight />
                   </button>
+                  <button
+                    className="row libRow"
+                    onClick={() => open({ library: true })}
+                  >
+                    <span>
+                      Radio Image Library
+                      <small>
+                        {images(s).length} images · Assign to multiple radios
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
                   <details className="fold importFold">
                     <summary>Import files &amp; templates</summary>
                     <Imports choose={choose} />
@@ -592,6 +606,9 @@ function App({ initial }: { initial: State }) {
                       </>
                     )}
                   </>
+                )}
+                {item.library && (
+                  <ImageLibrary state={s} save={save} close={close} />
                 )}
                 {item.transfer && (
                   <Transfer
