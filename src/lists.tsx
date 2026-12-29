@@ -20,7 +20,7 @@ export function Pages({
             Previous
           </button>
           <small>
-            {n + 1} / {max} · {rows.length} items
+            {n + 1} / {max}
           </small>
           <button disabled={n + 1 >= max} onClick={() => set(n + 1)}>
             Next

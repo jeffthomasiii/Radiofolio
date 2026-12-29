@@ -773,3 +773,185 @@ section {
     font-size: 10px;
   }
 }
+.shortStatus {
+  display: none;
+}
+.dark section {
+  background: #1b3932;
+  color: #e6f6ee;
+  border: 1px solid #36584e;
+}
+.dark section b,
+.dark section svg {
+  color: #a7e6c7;
+}
+.dark section button[aria-pressed="true"] {
+  background: #325448;
+  color: #e6f6ee;
+}
+.programCard .units {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.units span,
+.dot {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--soft);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.dot {
+  background: var(--accent);
+  color: var(--card);
+}
+.mismatch {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #ffebbf;
+  color: #653d00;
+}
+.mismatch small {
+  color: inherit;
+}
+.channelBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.channelBar select {
+  width: 50%;
+  margin: 0;
+  padding: 10px 12px;
+}
+.channelBar small {
+  text-align: right;
+  font-size: 12px;
+}
+.fold,
+.transferRow {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  padding: 14px 18px;
+  border-radius: 15px;
+}
+.fold summary {
+  line-height: 1.5;
+  padding: 6px 0;
+}
+.fold .panel {
+  padding: 0;
+  border: 0;
+}
+.fold .panel h2 {
+  display: none;
+}
+.transferRow,
+.transferRow small {
+  background: var(--accent);
+  color: var(--card);
+}
+.transferRow:hover,
+.transferRow:hover small {
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (max-width: 1120px) {
+  main section {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px;
+    gap: 2px;
+    border-radius: 16px;
+  }
+  main section button,
+  main section button:nth-last-child(-n + 2) {
+    grid-column: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 6px 0;
+  }
+  main section svg,
+  .fullStatus {
+    display: none;
+  }
+  main section b {
+    line-height: 1.2;
+    font-size: 21px;
+  }
+  main section small {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .shortStatus {
+    display: inline;
+  }
+}
+@media (max-width: 620px) {
+  main {
+    padding-top: 15px;
+  }
+  main.wide > .actions,
+  main.more > .actions {
+    margin: 6px 0 10px;
+  }
+  main .hint {
+    font-size: 12px;
+    margin: 7px 0;
+  }
+  main.wide > label {
+    margin: 10px 0;
+    padding: 9px 12px;
+  }
+  main[data-page="Channels"] > aside {
+    display: none;
+  }
+  main[data-page="Channels"] > .actions {
+    margin-top: 0;
+  }
+  .channelBar select {
+    min-height: 44px;
+  }
+  main .pager {
+    margin: 6px 0 0;
+    justify-content: space-between;
+  }
+  main .tiles {
+    margin: 7px 0;
+  }
+  main .tiles .row {
+    padding: 10px 13px;
+  }
+  main .tiles .row small {
+    margin: 2px 0;
+  }
+  main .tiles .programCard {
+    padding: 14px;
+  }
+  main .card {
+    padding: 8px 10px;
+    gap: 12px;
+  }
+  main .card figure {
+    width: 72px;
+  }
+  main .card figure svg,
+  main .card .photo {
+    width: 68px;
+    height: 98px;
+  }
+}
+@media (max-width: 355px) {
+  main section small {
+    font-size: 10px;
+  }
+}

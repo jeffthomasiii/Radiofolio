@@ -1,4 +1,4 @@
-import {Device} from "./device";
+import { Device } from "./device";
 import { Transfer } from "./transfer";
 import { assignment, factoryLabel } from "./data";
 import { Tour } from "./tour";
@@ -71,6 +71,7 @@ function App({ initial }: { initial: State }) {
     program?: Program;
     channel?: Channel;
     newProgram?: boolean;
+    channelTools?: boolean;
     imports?: boolean;
     parsed?: Awaited<ReturnType<typeof parse>>;
     radios?: Radio[];
@@ -164,6 +165,15 @@ function App({ initial }: { initial: State }) {
     c = item.channel;
   const base = s.demo ? empty : s;
   const names = catalog.map((p) => p.name);
+  const missing = catalog.filter((x) => !x.channels.length);
+  const conflicts = s.radios.flatMap((r) => {
+    const suggested = [...names]
+      .sort((a, b) => b.length - a.length)
+      .find((n) => r.id.toLowerCase().endsWith(" " + n.toLowerCase()));
+    return suggested && r.program && suggested !== r.program
+      ? [{ r, suggested }]
+      : [];
+  });
   const addProgram = (
     <button className="download" onClick={() => open({ newProgram: true })}>
       + Add program
@@ -260,7 +270,7 @@ function App({ initial }: { initial: State }) {
                 }
               }}
             />
-            <main className={tab === 3 ? "more" : "wide"}>
+            <main data-page={tabs[tab]} className={tab === 3 ? "more" : "wide"}>
               <aside>
                 {s.demo ? "Sample collection" : "Local collection"} ·{" "}
                 {s.radios.length} radios
@@ -276,18 +286,22 @@ function App({ initial }: { initial: State }) {
                     ][tab]
                   }
                 </h1>
-                {(tab === 1 || tab === 2) && (
-                  <div className="chips">
-                    {addProgram}
-                    <button
-                      className="primary"
-                      onClick={() =>
-                        choose(tab === 1 ? "Programs" : "Channels", scope)
-                      }
-                    >
-                      Import {tab === 1 ? "programs" : "channels"}
-                    </button>
-                  </div>
+                {tab === 1 && addProgram}
+                {tab === 2 && (
+                  <button
+                    className="download"
+                    onClick={() => open({ channelTools: true })}
+                  >
+                    Manage{" "}
+                    {missing.length > 0 && (
+                      <span
+                        className="dot"
+                        aria-label={missing.length + " lists missing"}
+                      >
+                        {missing.length}
+                      </span>
+                    )}
+                  </button>
                 )}
                 {tab === 0 && (
                   <button
@@ -313,6 +327,12 @@ function App({ initial }: { initial: State }) {
                     (Icon, i) => (
                       <button
                         key={i}
+                        aria-label={
+                          labels[i] +
+                          " · " +
+                          s.radios.filter((r) => status(r, s) === labels[i])
+                            .length
+                        }
                         aria-pressed={filter === labels[i]}
                         onClick={() =>
                           select(filter === labels[i] ? "" : labels[i])
@@ -325,7 +345,16 @@ function App({ initial }: { initial: State }) {
                               .length
                           }
                         </b>
-                        <small>{labels[i]}</small>
+                        <small>
+                          <span className="fullStatus">{labels[i]}</span>
+                          <span className="shortStatus" aria-hidden="true">
+                            {
+                              ["Current", "Update", "Check", "None", "Factory"][
+                                i
+                              ]
+                            }
+                          </span>
+                        </small>
                       </button>
                     ),
                   )}
@@ -333,10 +362,27 @@ function App({ initial }: { initial: State }) {
               )}
               {tab === 0 && (
                 <p className="hint">
-                  Program installation · Open a radio to confirm its program or
-                  flag an update. Status is self-reported.
+                  {filter
+                    ? filter + " · Tap the count again to clear."
+                    : "Tap a count to filter or a radio to edit."}
                 </p>
               )}
+              {tab === 1 &&
+                conflicts.map(({ r, suggested }) => (
+                  <button
+                    key={r.id}
+                    className="mismatch"
+                    onClick={() => open({ radio: r })}
+                  >
+                    <span>
+                      <b>Review {r.id}</b>
+                      <small>
+                        Assigned to {r.program}. The name suggests {suggested}.
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ))}
               {tab !== 3 && (
                 <label>
                   <Search />
@@ -389,26 +435,42 @@ function App({ initial }: { initial: State }) {
                     const ids = s.radios
                       .filter((x) => x.program === p.name)
                       .map((x) => x.id);
-                    return row(
-                      p.name,
-                      (p.channels.length
-                        ? p.channels.length +
-                          (p.reference ? " reference channels" : " channels")
-                        : "No channel list") +
-                        " · " +
-                        (ids.length
-                          ? ids.slice(0, 4).join(", ") +
-                            (ids.length > 4 ? " +" + (ids.length - 4) : "")
-                          : "No radios"),
-                      () => open({ program: p }),
-                      p.name,
+                    return (
+                      <button
+                        className="row programCard"
+                        key={p.name}
+                        onClick={() => open({ program: p })}
+                      >
+                        <span>
+                          <b>{p.name}</b>
+                          <small>
+                            {p.channels.length
+                              ? p.channels.length +
+                                (p.reference
+                                  ? " reference channels"
+                                  : " channels")
+                              : "No channel list"}{" "}
+                            · {ids.length}{" "}
+                            {ids.length === 1 ? "radio" : "radios"}
+                          </small>
+                          {ids.length > 0 && (
+                            <span className="units">
+                              {ids.slice(0, 6).map((id) => (
+                                <span key={id}>{id}</span>
+                              ))}
+                              {ids.length > 6 && <span>+{ids.length - 6}</span>}
+                            </span>
+                          )}
+                        </span>
+                        <ChevronRight />
+                      </button>
                     );
                   })}
                 />
               )}
               {tab === 2 && (
                 <>
-                  <div className="actions">
+                  <div className="channelBar">
                     <select
                       className="scope"
                       aria-label="Filter by program"
@@ -420,23 +482,12 @@ function App({ initial }: { initial: State }) {
                         <option key={n}>{n}</option>
                       ))}
                     </select>
-                    <small>
-                      {channels.length} channels · View only in Radiofolio
-                    </small>
+                    <small>{channels.length} channels · View only</small>
                   </div>
-                  {catalog.some((p) => !p.channels.length) && (
-                    <details open={!s.programs.some((p) => p.channels.length)}>
-                      <summary>Programs missing channel lists</summary>
-                      <div className="chips">
-                        {catalog
-                          .filter((p) => !p.channels.length)
-                          .map((p) => (
-                            <button onClick={() => attach(p.name)} key={p.name}>
-                              Import for {p.name}
-                            </button>
-                          ))}
-                      </div>
-                    </details>
+                  {!channels.length && !q && (
+                    <button className="download" onClick={() => attach(scope)}>
+                      Import channels
+                    </button>
                   )}
                   <Pages
                     key={"c" + q + scope}
@@ -457,29 +508,28 @@ function App({ initial }: { initial: State }) {
               )}
               {tab === 3 && (
                 <>
-                  <div className="panel">
-                    <h2>Transfer between devices</h2>
-                    <p>
-                      Move all records and photos with an encrypted file. Manual
-                      transfer keeps you in control of where it is saved.
-                    </p>
-                    <button
-                      className="primary"
-                      onClick={() => open({ transfer: true })}
-                    >
+                  <button
+                    className="row transferRow"
+                    onClick={() => open({ transfer: true })}
+                  >
+                    <span>
                       Transfer between devices
-                    </button>
-                  </div>
-                  <Imports choose={choose} />
-                  <div className="panel">
-                    <h2>Local inventory</h2>
-                    <DownloadCSV radios={s.radios} />
+                      <small>Encrypted backup and restore</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <details className="fold importFold">
+                    <summary>Import files &amp; templates</summary>
+                    <Imports choose={choose} />
+                  </details>
+                  <details className="fold">
+                    <summary>Export inventory CSV</summary>
                     <p>
-                      Includes radio details and assignments. Excludes photos,
-                      channel lists and current confirmations. Keep your
-                      originals.
+                      Radio details and assignments only. CSV is unencrypted.
+                      Use Transfer for photos, channel lists and confirmations.
                     </p>
-                  </div>
+                    <DownloadCSV radios={s.radios} />
+                  </details>
                   <div className="panel">
                     <h2>Help</h2>
                     {row(
@@ -498,7 +548,8 @@ function App({ initial }: { initial: State }) {
                       "terms",
                     )}
                   </div>
-                  <Device/><h2>About this preview</h2>
+                  <Device />
+                  <h2>About this preview</h2>
                   <p>
                     Data stays here unless you export it. Clearing site data
                     removes local records and undo copies. Keep your source
@@ -514,6 +565,34 @@ function App({ initial }: { initial: State }) {
               </button>
               {item.terms && <Terms />}
               <div key={sequence}>
+                {item.channelTools && (
+                  <>
+                    <h2>Manage channels</h2>
+                    <div className="chips">
+                      {addProgram}
+                      <button className="primary" onClick={() => attach(scope)}>
+                        Import channels
+                      </button>
+                    </div>
+                    <p>
+                      Channel settings are view only here. To change them,
+                      import a revised list.
+                    </p>
+                    {missing.length > 0 && (
+                      <>
+                        <h3>Programs missing channel lists</h3>
+                        {missing.map((p) =>
+                          row(
+                            p.name,
+                            "Import channels",
+                            () => attach(p.name),
+                            p.name,
+                          ),
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
                 {item.transfer && (
                   <Transfer
                     state={s}

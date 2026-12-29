@@ -1,4 +1,4 @@
-import {saveFile} from "./device";
+import { saveFile } from "./device";
 import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
 import { Radio, State, extras, standard, status, version } from "./data";
@@ -145,6 +145,23 @@ export function Editor({
           </select>
         </label>
       </div>
+      {r.program &&
+        Array.from(new Set([...state.programs.map((p) => p.name), ...state.radios.map((x) => x.program)])).filter(Boolean).map(name => ({ name }))
+          .filter(
+            (p) =>
+              p.name !== r.program &&
+              r.id.toLowerCase().endsWith(" " + p.name.toLowerCase()),
+          )
+          .map((p) => (
+            <button
+              type="button"
+              key={p.name}
+              className="download"
+              onClick={() => set({ ...r, program: p.name, installed: "" })}
+            >
+              Use {p.name} from device name
+            </button>
+          ))}
       <div className="notice">
         <b>Programming status</b>
         {r.factory ? (
@@ -296,12 +313,13 @@ export function DownloadCSV({ radios }: { radios?: Radio[] }) {
             ),
           ],
         ];
-    void saveFile(new Blob(
+    void saveFile(
+      new Blob(
         ["\uFEFF", Papa.unparse({ fields, data }, { escapeFormulae: true })],
         { type: "text/csv;charset=utf-8" },
-      ),radios
-      ? "Radiofolio_Inventory.csv"
-      : "Radiofolio_Template.csv");
+      ),
+      radios ? "Radiofolio_Inventory.csv" : "Radiofolio_Template.csv",
+    );
   }
   return (
     <button className="download" onClick={download}>

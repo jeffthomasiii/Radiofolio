@@ -49,7 +49,7 @@ Open the published site online once. Under More, wait for Available offline. Use
 
 The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
 
-For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.1.apk. Keep the same signing identity for upgrades or export before uninstalling.
 
 ### Backup acceptance check
 
@@ -57,3 +57,10 @@ For local Android builds, use npm ci, npm run pages, then bash android/build.sh.
 2. In More, create a password-protected .radiofolio backup. Copy the file to the phone privately.
 3. Restore on Android. Confirm wrong passwords leave local records untouched. Check counts before replacing. Check photo, status and channels after relaunch.
 4. Change one device name, export from Android and preview the backup in a separate PWA test profile. Restore and test Undo last restore. Always keep an independent backup before replacing real data.
+
+## December 28, 2026 · Radiofolio 0.2.1
+
+- Compact status filters and a quieter dark theme on phones.
+- Program cards show device labels. Review a possible name mismatch and save the desired assignment explicitly. Changing assignments clears the installed version until confirmed.
+- Channels groups list management under Manage. More collapses imports and CSV export while keeping encrypted transfer visible.
+- [Android preview](./downloads/) uses a separate application ID (com.jeffthomasiii.radiofolio.preview021) and temporary signing key. Keep 0.2.0 or the PWA installed while testing. Transfer an encrypted backup manually and verify records before removing an older copy.

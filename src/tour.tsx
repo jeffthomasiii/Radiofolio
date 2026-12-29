@@ -18,12 +18,12 @@ const steps = [
   [
     "main label",
     "Search channels",
-    "Search by memory, name or frequency. Reference lists are for lookup only. Missing files appear below the search box.",
+    "Search by memory, name or frequency. Reference lists are for lookup only. Open Manage to import a missing list.",
   ],
   [
-    "main .panel .actions",
+    "main .importFold summary",
     "Import your files",
-    "Use Inventory for all three record types, or download a separate template for radios, programs or channels. Replay this tour from More.",
+    "Expand Import files & templates for inventory, radios, programs or channels. Replay this tour from More.",
   ],
 ];
 export function Tour({
