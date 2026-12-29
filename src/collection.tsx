@@ -1,3 +1,4 @@
+import {saveFile} from "./device";
 import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
 import { Radio, State, extras, standard, status, version } from "./data";
@@ -295,19 +296,12 @@ export function DownloadCSV({ radios }: { radios?: Radio[] }) {
             ),
           ],
         ];
-    const url = URL.createObjectURL(
-      new Blob(
+    void saveFile(new Blob(
         ["\uFEFF", Papa.unparse({ fields, data }, { escapeFormulae: true })],
         { type: "text/csv;charset=utf-8" },
-      ),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = radios
+      ),radios
       ? "Radiofolio_Inventory.csv"
-      : "Radiofolio_Template.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+      : "Radiofolio_Template.csv");
   }
   return (
     <button className="download" onClick={download}>

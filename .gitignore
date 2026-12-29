@@ -162,3 +162,10 @@ vite.config.ts.timestamp-*
 *.img
 *.rdt
 private/
+
+# Local Android signing and private exports
+*.p12
+*.jks
+*.keystore
+*.radiofolio
+*.apk

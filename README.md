@@ -42,3 +42,18 @@ Factory settings records the owner's report of stock programming. Unassigned mea
 More → Transfer between devices creates an encrypted .radiofolio file using Web Crypto (PBKDF2-SHA256 with 600,000 iterations and a random 16-byte salt, AES-256-GCM with a random 12-byte IV). It includes the complete working collection and theme. Keep the file private and save the password separately. CSV exports are plain text.
 
 On another device, select Restore backup, preview the file and explicitly confirm replacement. This is a snapshot, with no automatic merge or cloud access. An IndexedDB transaction retains one local pre-restore collection for undo. Undo replaces subsequent changes. Browser storage, including recovery data, is outside the encrypted file. Backup size limit is 100 MB.
+
+## December 28, 2026 · PWA and Android 0.2.0 preview
+
+Open the published site online once. Under More, wait for Available offline. Use the browser's install option. The service worker caches the static shell under the project path. Rebuild with npm run pages before publishing and commit index.html and sw.js together with the manifest and icons.
+
+The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
+
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.2.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
+
+### Backup acceptance check
+
+1. Use a small sample collection. Include a photo, one current radio, a factory radio and a channel list.
+2. In More, create a password-protected .radiofolio backup. Copy the file to the phone privately.
+3. Restore on Android. Confirm wrong passwords leave local records untouched. Check counts before replacing. Check photo, status and channels after relaunch.
+4. Change one device name, export from Android and preview the backup in a separate PWA test profile. Restore and test Undo last restore. Always keep an independent backup before replacing real data.

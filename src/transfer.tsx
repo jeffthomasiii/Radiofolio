@@ -1,3 +1,4 @@
+import {saveFile} from "./device";
 import { useEffect, useState } from "react";
 import { State } from "./data";
 import { Snapshot, exchange, recoveryAvailable } from "./storage";
@@ -162,12 +163,7 @@ export function Transfer({
     }
   }
   function download() {
-    const url = URL.createObjectURL(ready!);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = ready!.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    void saveFile(ready!,ready!.name);
   }
   const exporting = mode === "export";
   return (

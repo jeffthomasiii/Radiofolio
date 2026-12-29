@@ -1,3 +1,4 @@
+import {Device} from "./device";
 import { Transfer } from "./transfer";
 import { assignment, factoryLabel } from "./data";
 import { Tour } from "./tour";
@@ -497,7 +498,7 @@ function App({ initial }: { initial: State }) {
                       "terms",
                     )}
                   </div>
-                  <h2>About this preview</h2>
+                  <Device/><h2>About this preview</h2>
                   <p>
                     Data stays here unless you export it. Clearing site data
                     removes local records and undo copies. Keep your source
