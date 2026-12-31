@@ -29,6 +29,8 @@ export type Radio = {
   details?: Partial<Record<(typeof extras)[number], string>>;
   photo?: string;
   imageId?: string;
+  personalId?: string;
+  gearIds?: string[];
   usePersonal?: boolean;
   reviewed?: boolean;
   factory?: boolean;
@@ -40,7 +42,25 @@ export type Radio = {
   color: string;
 };
 export type ModelImage = { id: string; name: string; src: string };
+export const categories = [
+  "Antenna",
+  "Power supply",
+  "Meter / test equipment",
+  "Headset / audio",
+  "Battery",
+  "Cable / adapter",
+  "Charger",
+  "Other",
+];
+export type Equipment = {
+  id: string;
+  name: string;
+  category: string;
+  notes: string;
+  photo?: string;
+};
 export type State = {
+  gear?: Equipment[];
   library?: ModelImage[];
   radios: Radio[];
   programs: Program[];
@@ -104,12 +124,29 @@ export function alias(n: string) {
   }
 }
 export function normalize(s: State) {
+  // Promote legacy and newly saved device photos once without duplicating image bytes.
+  const library = [...(s.library || [])];
+  const radios = s.radios.map((r) => {
+    if (!r.photo) return r;
+    let entry = library.find((i) => i.src === r.photo);
+    if (!entry) {
+      const label = r.model.trim() || r.id;
+      let name = label,
+        n = 1;
+      while (library.some((i) => i.name.toLowerCase() === name.toLowerCase()))
+        name = label + " · " + ++n;
+      entry = { id: crypto.randomUUID(), name, src: r.photo };
+      library.push(entry);
+    }
+    return { ...r, personalId: entry.id, photo: undefined };
+  });
   const names = new Set(s.programs.map((p) => p.name));
   const map = (n: string) =>
     names.has(n) && names.has(alias(n)) ? n : alias(n);
   return {
     ...s,
-    radios: s.radios.map((r) => ({ ...r, program: map(r.program) })),
+    library,
+    radios: radios.map((r) => ({ ...r, program: map(r.program) })),
     programs: s.programs.map((p) => ({ ...p, name: map(p.name) })),
   };
 }

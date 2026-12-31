@@ -49,7 +49,7 @@ Open the published site online once. Under More, wait for Available offline. Use
 
 The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
 
-For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.3.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.4.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
 
 ### Backup acceptance check
 
@@ -90,3 +90,15 @@ Custom images and links stay local and are included in encrypted transfers. Use 
 2. Assign a custom image to two more radios. Replace the image and check both cards. Save a personal photo on one and switch back and forth.
 3. Reimport matching device IDs. Verify the image links remain. Restore an encrypted backup in another profile and compare links and individual photos.
 4. Delete a custom image and check that only its links disappear. Restore an older 0.2.2 backup to check compatibility.
+
+## December 31, 2026 · Radiofolio 0.4.0
+
+- Photos already attached to radios and newly saved photos appear in the local Radio Image Library. Select Photo → Model image on another radio to reuse one. Identical photo data is stored once. Detach keeps the image in the library. Deleting a shared library image removes its references.
+- Gear tracks one physical item per record. Filter by category or search by item, notes or radio ID. Link radios from Gear or use Linked gear in the radio editor. Links record inventory associations only. Existing Antenna notes stay intact and are not turned into gear automatically.
+- Use encrypted transfer between 0.4.0 or newer installations for gear, photos and links. Older backups are accepted. CSV excludes gear and photos. Back up before upgrading and keep your previous backup for rollback.
+
+### Regression checks
+
+1. Save a radio photo in 0.3.0, open 0.4.0 in the same profile and reuse it on a second radio. Reload and verify both cards.
+2. Link two antennas to one radio and share one with another. Filter Gear by Antenna and verify both radios on the shared item.
+3. Reimport matching device IDs, restore an encrypted backup in a separate profile and compare photos and links. Delete one shared item and confirm that both radios remain.

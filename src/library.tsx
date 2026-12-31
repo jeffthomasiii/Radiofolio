@@ -61,7 +61,11 @@ export function ImageLibrary({ state, save, close }: Props) {
         : existing
           ? library.map((i) => (i.id === updated.id ? updated : i))
           : [...library, updated];
-    const radios = state.radios.map((r) => {
+    const radios = state.radios.map((radio) => {
+      const r =
+        remove && radio.personalId === updated.id
+          ? { ...radio, personalId: undefined, usePersonal: false }
+          : radio;
       if (!remove && selected.includes(r.id)) {
         return r.imageId === updated.id
           ? r
@@ -111,8 +115,8 @@ export function ImageLibrary({ state, save, close }: Props) {
             gallery(library)
           ) : (
             <small>
-              Upload once and reuse across radios. Custom images stay on this
-              device and travel with encrypted backups.
+              Photos saved on radios appear here automatically. Custom images
+              stay on this device and travel with encrypted backups.
             </small>
           )}
           <footer>
@@ -147,7 +151,9 @@ export function ImageLibrary({ state, save, close }: Props) {
             <>
               <p>
                 Delete {image.name} and remove its link from{" "}
-                {used(image).length} radios? Individual photos will be kept.
+                {used(image).length} radios? This also detaches this image from{" "}
+                {state.radios.filter((r) => r.personalId === image.id).length}{" "}
+                individual photos.
               </p>
               <footer>
                 <button onClick={() => confirm(false)}>Cancel</button>
@@ -212,7 +218,8 @@ export function ImageLibrary({ state, save, close }: Props) {
                   </label>
                   {existing && (
                     <small>
-                      Replacing this image updates all radios using it.
+                      Replacing this image updates every linked radio, including
+                      individual photos.
                     </small>
                   )}
                   {(duplicate || error) && (
@@ -256,7 +263,8 @@ export function ImageLibrary({ state, save, close }: Props) {
                       {r.imageId
                         ? " · " + all.find((i) => i.id === r.imageId)?.name
                         : ""}
-                      {r.photo && (!r.imageId || r.usePersonal)
+                      {(r.photo || r.personalId) &&
+                      (!r.imageId || r.usePersonal)
                         ? " · Individual photo"
                         : ""}
                     </small>

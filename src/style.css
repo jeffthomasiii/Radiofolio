@@ -1047,8 +1047,60 @@ section {
   }
 }
 .gallery strong {
-  display:block;
-  margin:0;
-  font-size:15px;
-  letter-spacing:-.25px;
+  display: block;
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.gearRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+.gearRows .row {
+  justify-content: flex-start;
+  gap: 16px;
+  margin: 0;
+  min-width: 0;
+}
+.gearRows figure {
+  flex: none;
+  width: 76px;
+  height: 88px;
+}
+.gearRows figure img {
+  width: 56px;
+  height: 68px;
+  object-fit: contain;
+}
+.gearRows span {
+  min-width: 0;
+}
+.gearFilter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.gearFilter select {
+  width: min(70%, 320px);
+  margin: 0;
+}
+.equipment footer {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  nav button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 900px) {
+  nav button {
+    padding-inline: 1px;
+    font-size: clamp(10px, 3vw, 12px);
+    min-width: 0;
+  }
 }

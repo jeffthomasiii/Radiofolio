@@ -51,7 +51,7 @@ export type Snapshot = {
   state: State;
   dark: boolean;
   created: string;
-  format: 1 | 2;
+  format: 1 | 2 | 3;
 };
 export async function exchange(current: Snapshot, incoming?: Snapshot) {
   const db = await database();

@@ -1,3 +1,6 @@
+import { GearEditor, GearList } from "./equipment";
+import { type Equipment } from "./data";
+import { BriefcaseBusiness } from "lucide-react";
 import { ImageLibrary, images } from "./library";
 import { Device } from "./device";
 import { Transfer } from "./transfer";
@@ -46,7 +49,7 @@ import {
 } from "./collection";
 import "@fontsource-variable/manrope";
 import "./style.css";
-const tabs = ["Radios", "Programs", "Channels", "More"];
+const tabs = ["Radios", "Programs", "Channels", "Gear", "More"];
 const labels = [
   "Current",
   "Update required",
@@ -54,8 +57,22 @@ const labels = [
   "Unassigned",
   factoryLabel,
 ];
+function gearSummary(r: Radio, s: State) {
+  const count = r.gearIds?.length || 0;
+  const antennas =
+    s.gear?.filter((g) => g.category === "Antenna" && r.gearIds?.includes(g.id))
+      .length || 0;
+  return (
+    count +
+    " gear " +
+    (count === 1 ? "item" : "items") +
+    (antennas
+      ? " · " + antennas + (antennas === 1 ? " antenna" : " antennas")
+      : "")
+  );
+}
 function App({ initial }: { initial: State }) {
-  const [s, set] = useState(() => normalize(initial));
+  const [s, set] = useState<State>(() => normalize(initial));
   const [step, guide] = useState(-1);
   const [welcome, tour] = useState(!localStorage.getItem(termsKey));
   const [dark, theme] = useState(localStorage.theme === "dark");
@@ -70,6 +87,8 @@ function App({ initial }: { initial: State }) {
     terms?: boolean;
     transfer?: boolean;
     library?: boolean;
+    gear?: Equipment;
+    addGear?: boolean;
     program?: Program;
     channel?: Channel;
     newProgram?: boolean;
@@ -144,7 +163,7 @@ function App({ initial }: { initial: State }) {
   function startStep(i: number) {
     narrow("");
     guide(i);
-    go([0, 0, 1, 2, 3][i] ?? 0);
+    go([0, 0, 1, 2, 4][i] ?? 0);
     search("");
     select("");
   }
@@ -165,7 +184,7 @@ function App({ initial }: { initial: State }) {
   const r = item.radio,
     p = item.program,
     c = item.channel;
-  const base = s.demo ? { ...empty, library: s.library } : s;
+  const base = s.demo ? { ...empty, gear: s.gear, library: s.library } : s;
   const names = catalog.map((p) => p.name);
   const missing = catalog.filter((x) => !x.channels.length);
   const conflicts = s.radios.flatMap((r) => {
@@ -228,7 +247,13 @@ function App({ initial }: { initial: State }) {
                   Radiofolio
                 </strong>
                 <nav>
-                  {[Signal, Layers, RadioTower, Ellipsis].map((Icon, i) => (
+                  {[
+                    Signal,
+                    Layers,
+                    RadioTower,
+                    BriefcaseBusiness,
+                    Ellipsis,
+                  ].map((Icon, i) => (
                     <button
                       key={i}
                       aria-current={i === tab ? "page" : undefined}
@@ -272,10 +297,14 @@ function App({ initial }: { initial: State }) {
                 }
               }}
             />
-            <main data-page={tabs[tab]} className={tab === 3 ? "more" : "wide"}>
+            <main data-page={tabs[tab]} className={tab === 4 ? "more" : "wide"}>
               <aside>
-                {s.demo ? "Sample collection" : "Local collection"} ·{" "}
-                {s.radios.length} radios
+                {tab === 3
+                  ? "Local gear · " + (s.gear?.length || 0) + " items"
+                  : (s.demo ? "Sample collection" : "Local collection") +
+                    " · " +
+                    s.radios.length +
+                    " radios"}
               </aside>
               <div className="actions">
                 <h1>
@@ -284,10 +313,19 @@ function App({ initial }: { initial: State }) {
                       s.demo ? "Sample radios" : "My radios",
                       "Programs",
                       "Channels",
+                      "Gear",
                       "More",
                     ][tab]
                   }
                 </h1>
+                {tab === 3 && (
+                  <button
+                    className="download"
+                    onClick={() => open({ addGear: true })}
+                  >
+                    + Add gear
+                  </button>
+                )}
                 {tab === 1 && addProgram}
                 {tab === 2 && (
                   <button
@@ -385,7 +423,7 @@ function App({ initial }: { initial: State }) {
                     <ChevronRight />
                   </button>
                 ))}
-              {tab !== 3 && (
+              {tab !== 4 && (
                 <label>
                   <Search />
                   <input
@@ -395,6 +433,7 @@ function App({ initial }: { initial: State }) {
                         "Search radios, models or programs",
                         "Search programs or radio IDs",
                         "Search channels, slots or frequencies",
+                        "Search gear, notes or radio IDs",
                       ][tab]
                     }
                     value={q}
@@ -423,6 +462,9 @@ function App({ initial }: { initial: State }) {
                             ? "Original programming"
                             : r.program || "No program"}
                         </small>
+                        {!!r.gearIds?.length && (
+                          <small>{gearSummary(r, s)}</small>
+                        )}
                         {badge(r)}
                         {r.reviewed && <small>Details checked</small>}
                       </span>
@@ -509,6 +551,9 @@ function App({ initial }: { initial: State }) {
                 </p>
               )}
               {tab === 3 && (
+                <GearList state={s} edit={(gear) => open({ gear })} query={q} />
+              )}
+              {tab === 4 && (
                 <>
                   <button
                     className="row transferRow"
@@ -540,7 +585,8 @@ function App({ initial }: { initial: State }) {
                     <summary>Export inventory CSV</summary>
                     <p>
                       Radio details and assignments only. CSV is unencrypted.
-                      Use Transfer for photos, channel lists and confirmations.
+                      Use Transfer for gear, photos, channel lists and
+                      confirmations.
                     </p>
                     <DownloadCSV radios={s.radios} />
                   </details>
@@ -607,6 +653,14 @@ function App({ initial }: { initial: State }) {
                     )}
                   </>
                 )}
+                {(item.gear || item.addGear) && (
+                  <GearEditor
+                    original={item.gear}
+                    state={s}
+                    save={save}
+                    close={close}
+                  />
+                )}
                 {item.library && (
                   <ImageLibrary state={s} save={save} close={close} />
                 )}
@@ -615,7 +669,7 @@ function App({ initial }: { initial: State }) {
                     state={s}
                     dark={dark}
                     done={(x) => {
-                      set(x.state);
+                      set(normalize(x.state));
                       theme(x.dark);
                       try {
                         localStorage.theme = x.dark ? "dark" : "light";

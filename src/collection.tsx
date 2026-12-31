@@ -1,3 +1,4 @@
+import { GearLinks } from "./equipment";
 import { saveFile } from "./device";
 import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
@@ -10,7 +11,9 @@ import { photo } from "./photo";
 import { images, miniImages } from "./library";
 export function Picture({ radio: r, state }: { radio: Radio; state: State }) {
   const model = images(state).find((i) => i.id === r.imageId);
-  const src = (r.usePersonal && r.photo) || model?.src || r.photo;
+  const personal =
+    r.photo || state.library?.find((i) => i.id === r.personalId)?.src;
+  const src = (r.usePersonal && personal) || model?.src || personal;
   return src ? (
     <img className="photo" src={src} alt={r.id} />
   ) : (
@@ -40,6 +43,16 @@ export function Editor({
   );
   const [error, warn] = useState(""),
     [loading, busy] = useState(false);
+  const personal = !!(r.photo || r.personalId);
+  const clean = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const choices = images(state).filter(
+    (i) =>
+      r.model &&
+      clean(r.model) &&
+      (clean(i.name).includes(clean(r.model)) ||
+        clean(r.model).includes(clean(i.name)) ||
+        (/uv5gmini/.test(clean(r.model)) && miniImages.includes(i))),
+  );
   const duplicate = state.radios.some(
     (x) => x !== original && x.id.toLowerCase() === r.id.trim().toLowerCase(),
   );
@@ -221,9 +234,9 @@ export function Editor({
             ))}
           </select>
         </label>
-        {/uv[ -]?5g[ -]?mini/i.test(r.model) && (
+        {!!choices.length && (
           <div className="miniChoices">
-            {miniImages.map((i) => (
+            {choices.map((i) => (
               <button
                 type="button"
                 key={i.id}
@@ -231,12 +244,12 @@ export function Editor({
                 onClick={() => set({ ...r, imageId: i.id, usePersonal: false })}
               >
                 <img src={i.src} alt="" />
-                {i.name.split(" · ")[1]}
+                {miniImages.includes(i) ? i.name.split(" · ")[1] : i.name}
               </button>
             ))}
           </div>
         )}
-        {r.photo && r.imageId && (
+        {personal && r.imageId && (
           <label className="check">
             <input
               type="checkbox"
@@ -251,7 +264,7 @@ export function Editor({
         </figure>
         <label className="picker">
           <Camera />
-          {r.photo ? "Replace photo" : "Choose photo"}
+          {personal ? "Replace photo" : "Choose photo"}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -277,21 +290,29 @@ export function Editor({
             }}
           />
         </label>
-        {r.photo && (
+        {personal && (
           <button
             type="button"
-            onClick={() => set({ ...r, photo: undefined, usePersonal: false })}
+            onClick={() =>
+              set({
+                ...r,
+                photo: undefined,
+                personalId: undefined,
+                usePersonal: false,
+              })
+            }
           >
-            Remove individual photo
+            Detach individual photo
           </button>
         )}
         <small>
           {loading
             ? "Preparing photo…"
             : error ||
-              "For shared images, open More → Radio Image Library. PNG and WebP keep transparency."}
+              "Saving a photo adds it to your local image library. Detaching keeps it available for reuse."}
         </small>
       </details>
+      <GearLinks state={state} radio={r} update={set} />
       <details>
         <summary>Equipment details and notes</summary>
         {extras.map((k) => {

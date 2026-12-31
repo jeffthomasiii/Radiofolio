@@ -1,3 +1,4 @@
+import { categories } from "./data";
 import { miniImages } from "./library";
 import { saveFile } from "./device";
 import { useEffect, useState } from "react";
@@ -63,8 +64,28 @@ function valid(x: Snapshot) {
       ids.add(i.id);
     }
   }
+  const gearIds = new Set<string>();
+  if (s?.gear !== undefined) {
+    if (!Array.isArray(s.gear)) return false;
+    for (const g of s.gear) {
+      if (
+        !g ||
+        !text(g.id) ||
+        !g.id ||
+        gearIds.has(g.id) ||
+        !text(g.name) ||
+        !g.name.trim() ||
+        !categories.includes(g.category) ||
+        !text(g.notes) ||
+        (g.photo !== undefined &&
+          (!text(g.photo) || !/^data:image\/(jpeg|png);base64,/.test(g.photo)))
+      )
+        return false;
+      gearIds.add(g.id);
+    }
+  }
   return (
-    (x?.format === 1 || x?.format === 2) &&
+    (x?.format === 1 || x?.format === 2 || x?.format === 3) &&
     text(x.created) &&
     Number.isFinite(Date.parse(x.created)) &&
     typeof x.dark === "boolean" &&
@@ -77,6 +98,11 @@ function valid(x: Snapshot) {
         [r.id, r.model, r.program, r.service, r.installed, r.color].every(
           text,
         ) &&
+        (r.personalId === undefined || ids.has(r.personalId)) &&
+        (r.gearIds === undefined ||
+          (Array.isArray(r.gearIds) &&
+            new Set(r.gearIds).size === r.gearIds.length &&
+            r.gearIds.every((id) => gearIds.has(id)))) &&
         (r.imageId === undefined || ids.has(r.imageId)) &&
         (r.usePersonal === undefined || typeof r.usePersonal === "boolean") &&
         (!r.photo ||
@@ -114,8 +140,11 @@ async function unseal(file: File, password: string) {
 function summary(s: State) {
   return [
     s.radios.length + " radios",
-    s.radios.filter((r) => r.photo).length +
-      (s.radios.filter((r) => r.photo).length === 1 ? " photo" : " photos"),
+    (s.gear?.length || 0) + " gear items",
+    s.radios.filter((r) => r.photo || r.personalId).length +
+      (s.radios.filter((r) => r.photo || r.personalId).length === 1
+        ? " photo"
+        : " photos"),
     (s.library?.length || 0) + " custom images",
     s.radios.filter((r) => r.imageId).length + " image assignments",
     s.programs.length + " program records",
@@ -156,7 +185,11 @@ export function Transfer({
   }
   const snapshot = (): Snapshot => ({
     format:
-      state.library?.length || state.radios.some((r) => r.imageId) ? 2 : 1,
+      state.gear?.length || state.radios.some((r) => r.personalId)
+        ? 3
+        : state.library?.length || state.radios.some((r) => r.imageId)
+          ? 2
+          : 1,
     state,
     dark,
     created: new Date().toISOString(),
@@ -199,8 +232,9 @@ export function Transfer({
         and restore the latest file. Avoid public links.
       </p>
       <small>
-        Use 0.3.0 or newer to restore shared images. Backups include the image library, photos, radio details, program assignments,
-        confirmations, channel lists and theme. Changes do not sync
+        Use 0.4.0 or newer to restore gear and reusable radio photos. Backups
+        include gear, links, the image library, photos, radio details, program
+        assignments, confirmations, channel lists and theme. Changes do not sync
         automatically. The working collection and recovery copy stay in this
         browser.
       </small>

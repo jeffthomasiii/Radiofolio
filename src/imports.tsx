@@ -1,4 +1,4 @@
-import {saveFile} from "./device";
+import { saveFile } from "./device";
 import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
 import Papa from "papaparse";
@@ -33,9 +33,12 @@ function template(k: Kind) {
       : [samples[k]];
   const fields = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const data = rows.map((r) => fields.map((f) => Reflect.get(r, f) ?? ""));
-  void saveFile(new Blob(["\uFEFF", Papa.unparse({ fields, data })], {
+  void saveFile(
+    new Blob(["\uFEFF", Papa.unparse({ fields, data })], {
       type: "text/csv;charset=utf-8",
-    }),"Radiofolio_" + k + "_Template.csv");
+    }),
+    "Radiofolio_" + k + "_Template.csv",
+  );
 }
 export function Imports({ choose }: { choose: (k: Kind) => void }) {
   return (
@@ -267,6 +270,7 @@ export function prepare(
   return {
     next: {
       library: state.library,
+      gear: state.gear,
       demo: false,
       radios: [...radios.values()],
       programs: [...programs.values()],
