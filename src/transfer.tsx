@@ -1,3 +1,4 @@
+import { owners, conditions, quantityPattern } from "./data";
 import { categories } from "./data";
 import { miniImages } from "./library";
 import { saveFile } from "./device";
@@ -64,6 +65,7 @@ function valid(x: Snapshot) {
       ids.add(i.id);
     }
   }
+  const codes = new Set<string>();
   const gearIds = new Set<string>();
   if (s?.gear !== undefined) {
     if (!Array.isArray(s.gear)) return false;
@@ -77,10 +79,25 @@ function valid(x: Snapshot) {
         !g.name.trim() ||
         !categories.includes(g.category) ||
         !text(g.notes) ||
+        [
+          g.code,
+          g.location,
+          g.evidence,
+          g.sourceStatus,
+          g.ownership,
+          g.quantity,
+          g.condition,
+        ].some((v) => v !== undefined && !text(v)) ||
+        (g.code !== undefined && !g.code.trim()) ||
+        codes.has((g.code || g.id).trim().toLowerCase()) ||
+        (g.ownership !== undefined && !owners.includes(g.ownership)) ||
+        (g.condition !== undefined && !conditions.includes(g.condition)) ||
+        (g.quantity !== undefined && !quantityPattern.test(g.quantity)) ||
         (g.photo !== undefined &&
           (!text(g.photo) || !/^data:image\/(jpeg|png);base64,/.test(g.photo)))
       )
         return false;
+      codes.add((g.code || g.id).trim().toLowerCase());
       gearIds.add(g.id);
     }
   }
@@ -232,7 +249,7 @@ export function Transfer({
         and restore the latest file. Avoid public links.
       </p>
       <small>
-        Use 0.4.0 or newer to restore gear and reusable radio photos. Backups
+        Use 0.5.0 or newer to restore gear and reusable radio photos. Backups
         include gear, links, the image library, photos, radio details, program
         assignments, confirmations, channel lists and theme. Changes do not sync
         automatically. The working collection and recovery copy stay in this

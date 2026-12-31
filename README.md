@@ -49,7 +49,7 @@ Open the published site online once. Under More, wait for Available offline. Use
 
 The standalone Android preview packages the same built index.html. It uses a local HTTPS WebView origin and the Android document picker. No Internet permission is requested. Use a current Android System WebView. The preview has its own app data and does not see the browser's collection.
 
-For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.4.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
+For local Android builds, use npm ci, npm run pages, then bash android/build.sh. Set BT to Android build tools 35, ANDROID_JAR to the platform 35 android.jar, KEYSTORE to a private single-key signing keystore and KS_PASS to its password. Use JDK 17+ or supply ECJ pointing to the Eclipse Java compiler jar. Never commit signing credentials. Output is dist/Radiofolio-0.5.0.apk. Keep the same signing identity for upgrades or export before uninstalling.
 
 ### Backup acceptance check
 
@@ -102,3 +102,12 @@ Custom images and links stay local and are included in encrypted transfers. Use 
 1. Save a radio photo in 0.3.0, open 0.4.0 in the same profile and reuse it on a second radio. Reload and verify both cards.
 2. Link two antennas to one radio and share one with another. Filter Gear by Antenna and verify both radios on the shared item.
 3. Reimport matching device IDs, restore an encrypted backup in a separate profile and compare photos and links. Delete one shared item and confirm that both radios remain.
+
+## December 31, 2026 · Radiofolio 0.5.0
+
+- Gear → Import gear accepts CSV, first-sheet XLSX or delimited text, including the original seven-column gear register. Preview changes and confirm. Gear template downloads a sample. Export gear CSV includes all records, regardless of the current filters. CSV is unencrypted. Photos remain in encrypted backups only.
+- Use a unique Gear_ID and Item_name. Matching is by ID, ignoring case and surrounding spaces. For gear already entered manually, align its ID before importing. Blank optional cells preserve existing values. Clear a value in the editor. Repeated IDs within a file reject the import.
+- Quantity accepts positive whole numbers, minimums such as 1+, estimates such as 6 inferred and sets such as 1 set. Linked radios apply to the entire row. Use separate IDs to track individual units.
+- Ownership, Condition and Storage_location are separate. Legacy Status is retained as provenance. Radio gear and Condition unknown default to Owned, Shared to Shared, Ordered only to Ordered and Broken history to Unknown ownership with Broken condition. Unspecified condition defaults to Unknown. Source evidence is preserved.
+- Linked_radios accepts a JSON array of device IDs or semicolon-separated IDs. Import radios first. The preview flags unmatched IDs. Matching links are added without deleting existing links. Unlink in the editor.
+- Verify with repeat imports, duplicate and invalid rows, a fresh CSV round trip, photo retention and encrypted backup/restore. Use 0.5.0 on both devices. Before updating, keep a separate encrypted backup for rollback.

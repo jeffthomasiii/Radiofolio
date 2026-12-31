@@ -50,9 +50,44 @@ export const categories = [
   "Battery",
   "Cable / adapter",
   "Charger",
+  "Portable power station",
+  "Programming cable",
+  "RF cable / adapter",
+  "Power cable / connector",
+  "Mount / support",
+  "Case / enclosure",
+  "Solar equipment",
   "Other",
 ];
+export const owners = [
+  "Owned",
+  "Shared",
+  "Ordered",
+  "Borrowed",
+  "Loaned out",
+  "Planned",
+  "Sold",
+  "Disposed",
+  "Unknown",
+];
+export const conditions = [
+  "Unknown",
+  "New",
+  "Good",
+  "Fair",
+  "Needs repair",
+  "Broken",
+  "Retired",
+];
+export const quantityPattern = /^[1-9][0-9]{0,8}(?:\+| (?:inferred|sets?))?$/i;
 export type Equipment = {
+  code?: string;
+  quantity?: string;
+  ownership?: string;
+  condition?: string;
+  location?: string;
+  sourceStatus?: string;
+  evidence?: string;
   id: string;
   name: string;
   category: string;

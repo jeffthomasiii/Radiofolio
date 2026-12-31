@@ -1,3 +1,4 @@
+import { GearReview, GearTools } from "./gearCsv";
 import { GearEditor, GearList } from "./equipment";
 import { type Equipment } from "./data";
 import { BriefcaseBusiness } from "lucide-react";
@@ -94,6 +95,7 @@ function App({ initial }: { initial: State }) {
     newProgram?: boolean;
     channelTools?: boolean;
     imports?: boolean;
+    gearFile?: Awaited<ReturnType<typeof parse>>;
     parsed?: Awaited<ReturnType<typeof parse>>;
     radios?: Radio[];
     channels?: Channel[];
@@ -102,7 +104,14 @@ function App({ initial }: { initial: State }) {
   const kind = useRef<(typeof kinds)[number]>("Inventory");
   const [sequence, reset] = useState(0);
   const [scope, narrow] = useState("");
+  const [gearVersion, refreshGear] = useState(0);
+  const gearUpload = useRef(false);
+  function chooseGear() {
+    gearUpload.current = true;
+    input.current?.click();
+  }
   function choose(k: (typeof kinds)[number], target = "") {
+    gearUpload.current = false;
     kind.current = k;
     requested.current = target;
     input.current?.click();
@@ -291,7 +300,13 @@ function App({ initial }: { initial: State }) {
                 e.target.value = "";
                 if (!file) return;
                 try {
-                  open({ parsed: await parse(file) });
+                  const parsed = await parse(file);
+                  if (
+                    gearUpload.current ||
+                    parsed.keys.some((k) => /^gear[ _-]?id$/.test(k))
+                  )
+                    open({ gearFile: parsed });
+                  else open({ parsed });
                 } catch (error) {
                   open({ message: String(error) });
                 }
@@ -300,7 +315,7 @@ function App({ initial }: { initial: State }) {
             <main data-page={tabs[tab]} className={tab === 4 ? "more" : "wide"}>
               <aside>
                 {tab === 3
-                  ? "Local gear · " + (s.gear?.length || 0) + " items"
+                  ? "Local gear · " + (s.gear?.length || 0) + " records"
                   : (s.demo ? "Sample collection" : "Local collection") +
                     " · " +
                     s.radios.length +
@@ -433,7 +448,7 @@ function App({ initial }: { initial: State }) {
                         "Search radios, models or programs",
                         "Search programs or radio IDs",
                         "Search channels, slots or frequencies",
-                        "Search gear, notes or radio IDs",
+                        "Search gear, location or radio ID",
                       ][tab]
                     }
                     value={q}
@@ -551,7 +566,15 @@ function App({ initial }: { initial: State }) {
                 </p>
               )}
               {tab === 3 && (
-                <GearList state={s} edit={(gear) => open({ gear })} query={q} />
+                <>
+                  <GearTools choose={chooseGear} state={s} />
+                  <GearList
+                    key={gearVersion}
+                    state={s}
+                    edit={(gear) => open({ gear })}
+                    query={q}
+                  />
+                </>
               )}
               {tab === 4 && (
                 <>
@@ -579,14 +602,14 @@ function App({ initial }: { initial: State }) {
                   </button>
                   <details className="fold importFold">
                     <summary>Import files &amp; templates</summary>
-                    <Imports choose={choose} />
+                    <Imports choose={choose} chooseGear={chooseGear} />
                   </details>
                   <details className="fold">
                     <summary>Export inventory CSV</summary>
                     <p>
                       Radio details and assignments only. CSV is unencrypted.
-                      Use Transfer for gear, photos, channel lists and
-                      confirmations.
+                      Use Gear to export equipment. Use Transfer for photos,
+                      channel lists and confirmations.
                     </p>
                     <DownloadCSV radios={s.radios} />
                   </details>
@@ -684,7 +707,21 @@ function App({ initial }: { initial: State }) {
                     }}
                   />
                 )}
-                {item.imports && <Imports choose={choose} />}
+                {item.imports && (
+                  <Imports choose={choose} chooseGear={chooseGear} />
+                )}
+                {item.gearFile && (
+                  <GearReview
+                    state={s}
+                    file={item.gearFile}
+                    close={close}
+                    save={async (next) => {
+                      await save(next);
+                      refreshGear((v) => v + 1);
+                      go(3);
+                    }}
+                  />
+                )}
                 {item.parsed && (
                   <Review
                     kind={kind.current}

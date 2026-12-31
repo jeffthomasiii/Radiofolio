@@ -1,4 +1,4 @@
-const name='radiofolio-shell-6b4f8ec1e0ca1cb7'
+const name='radiofolio-shell-4da85b2b95feaebd'
 const assets=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'].map(x=>new URL(x,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(name)

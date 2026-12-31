@@ -17,5 +17,5 @@ fi
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$out/dex" "$out"/classes/com/jeffthomasiii/radiofolio/preview022/*.class
 (cd "$out/dex" && zip -q "$out/base.apk" classes.dex)
 "$BT/zipalign" -f 4 "$out/base.apk" "$out/aligned.apk"
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out dist/Radiofolio-0.4.0.apk "$out/aligned.apk"
-"$BT/apksigner" verify --verbose dist/Radiofolio-0.4.0.apk
+"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out dist/Radiofolio-0.5.0.apk "$out/aligned.apk"
+"$BT/apksigner" verify --verbose dist/Radiofolio-0.5.0.apk

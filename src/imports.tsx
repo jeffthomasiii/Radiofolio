@@ -1,3 +1,4 @@
+import { GearTools } from "./gearCsv";
 import { saveFile } from "./device";
 import { assignment, factoryLabel } from "./data";
 import { useState } from "react";
@@ -40,7 +41,13 @@ function template(k: Kind) {
     "Radiofolio_" + k + "_Template.csv",
   );
 }
-export function Imports({ choose }: { choose: (k: Kind) => void }) {
+export function Imports({
+  choose,
+  chooseGear,
+}: {
+  chooseGear: () => void;
+  choose: (k: Kind) => void;
+}) {
   return (
     <div className="panel">
       <h2>Import files</h2>
@@ -49,6 +56,13 @@ export function Imports({ choose }: { choose: (k: Kind) => void }) {
         rows. Keep headers and replace the examples. Format IDs and memory
         numbers as text.
       </p>
+      <div className="importLine">
+        <b>Gear</b>
+        <small>
+          Gear_ID and Item_name required. Matching IDs keep photos and links.
+        </small>
+        <GearTools choose={chooseGear} />
+      </div>
       {kinds.map((k, i) => (
         <div key={k} className="importLine">
           <b>{k}</b>

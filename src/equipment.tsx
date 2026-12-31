@@ -1,3 +1,5 @@
+import { owners, conditions, quantityPattern } from "./data";
+import { code, key } from "./gearCsv";
 import { useState } from "react";
 import { type Equipment, type State, categories, type Radio } from "./data";
 import {
@@ -32,6 +34,9 @@ export function GearList({
   edit: (item: Equipment) => void;
   query: string;
 }) {
+  const [owner, filterOwner] = useState(""),
+    [condition, filterCondition] = useState(""),
+    [unlinked, onlyUnlinked] = useState(false);
   const [filter, setFilter] = useState("");
   const all = state.gear || [];
   const rows = all
@@ -44,7 +49,19 @@ export function GearList({
     .filter(
       ({ item, links }) =>
         (!filter || filter === item.category) &&
-        [item.name, item.category, item.notes, ...links]
+        (!owner || (item.ownership || "Unknown") === owner) &&
+        (!condition || (item.condition || "Unknown") === condition) &&
+        (!unlinked || !links.length) &&
+        [
+          code(item),
+          item.name,
+          item.category,
+          item.notes,
+          item.location,
+          item.condition,
+          item.ownership,
+          ...links,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
@@ -65,9 +82,61 @@ export function GearList({
           ))}
         </select>
         <small>
-          {rows.length} {rows.length === 1 ? "item" : "items"}
+          {rows.length} {rows.length === 1 ? "record" : "records"}
         </small>
       </div>
+      {all.length > 0 && (
+        <details className="gearOptions">
+          <summary>
+            Filter by status or links
+            {owner || condition || unlinked ? " · Active" : ""}
+          </summary>
+          <div className="pair">
+            <label>
+              Ownership
+              <select
+                value={owner}
+                onChange={(e) => filterOwner(e.target.value)}
+              >
+                <option value="">All</option>
+                {owners.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Condition
+              <select
+                value={condition}
+                onChange={(e) => filterCondition(e.target.value)}
+              >
+                <option value="">All</option>
+                {conditions.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={unlinked}
+              onChange={(e) => onlyUnlinked(e.target.checked)}
+            />
+            Unlinked only
+          </label>
+          <button
+            onClick={() => {
+              filterOwner("");
+              filterCondition("");
+              onlyUnlinked(false);
+              setFilter("");
+            }}
+          >
+            Reset filters
+          </button>
+        </details>
+      )}
       {!all.length ? (
         <div className="panel">
           <h2>Antennas & accessories</h2>
@@ -89,7 +158,19 @@ export function GearList({
                 </figure>
                 <span>
                   {item.name}
-                  <small>{item.category}</small>
+                  <small>
+                    {item.category} · Qty {item.quantity || "1"}
+                  </small>
+                  <small>
+                    {!item.ownership || item.ownership === "Unknown"
+                      ? "Ownership unknown"
+                      : item.ownership}{" "}
+                    ·{" "}
+                    {!item.condition || item.condition === "Unknown"
+                      ? "Condition unknown"
+                      : item.condition}
+                    {item.location ? " · " + item.location : ""}
+                  </small>
                   <small>
                     {links.length
                       ? "Linked to " + links.join(", ")
@@ -120,6 +201,9 @@ export function GearEditor({
       original || {
         id: crypto.randomUUID(),
         name: "",
+        quantity: "1",
+        ownership: "Owned",
+        condition: "Unknown",
         category: categories[0],
         notes: "",
       },
@@ -131,9 +215,21 @@ export function GearEditor({
     [error, warn] = useState(""),
     [remove, confirm] = useState(false);
   const all = state.gear || [];
+  const conflict = all.some(
+    (g) => g.id !== item.id && key(code(g)) === key(code(item)),
+  );
+  const invalid =
+    conflict ||
+    !code(item).trim() ||
+    !quantityPattern.test(item.quantity ?? "1");
   function commit() {
-    if (busy || (!remove && !item.name.trim())) return;
-    const entry = { ...item, name: item.name.trim() };
+    if (busy || (!remove && (invalid || !item.name.trim()))) return;
+    const entry = {
+      ...item,
+      code: code(item).trim(),
+      name: item.name.trim(),
+      quantity: item.quantity || "1",
+    };
     const gear = remove
       ? all.filter((x) => x.id !== item.id)
       : original
@@ -193,6 +289,72 @@ export function GearEditor({
           ))}
         </select>
       </label>
+      <div className="pair">
+        <label>
+          Gear ID
+          <input
+            placeholder="Auto"
+            value={item.code ?? (original ? item.id : "")}
+            onChange={(e) => set({ ...item, code: e.target.value })}
+          />
+        </label>
+        <label>
+          Quantity
+          <input
+            value={item.quantity ?? "1"}
+            onChange={(e) => set({ ...item, quantity: e.target.value })}
+          />
+        </label>
+      </div>
+      {conflict && <small role="alert">Gear ID already in use.</small>}
+      {!quantityPattern.test(item.quantity ?? "1") && (
+        <small role="alert">
+          Use a whole number such as 2, 2+, 2 inferred or 2 sets.
+        </small>
+      )}
+      <div className="pair">
+        <label>
+          Ownership status
+          <select
+            aria-label="Ownership status"
+            value={item.ownership || "Unknown"}
+            onChange={(e) => set({ ...item, ownership: e.target.value })}
+          >
+            {owners.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Condition
+          <select
+            value={
+              !item.condition || item.condition === "Unknown"
+                ? "Condition unknown"
+                : item.condition
+            }
+            onChange={(e) => set({ ...item, condition: e.target.value })}
+          >
+            {conditions.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label>
+        Storage location
+        <input
+          value={item.location || ""}
+          placeholder="Office, vehicle or gear bag"
+          onChange={(e) => set({ ...item, location: e.target.value })}
+        />
+      </label>
+      {(item.sourceStatus || item.evidence) && (
+        <small>
+          Source ·{" "}
+          {[item.sourceStatus, item.evidence].filter(Boolean).join(" · ")}
+        </small>
+      )}
       <label>
         Notes
         <textarea
@@ -282,7 +444,10 @@ export function GearEditor({
         <button type="button" onClick={close}>
           Cancel
         </button>
-        <button className="primary" disabled={busy || !item.name.trim()}>
+        <button
+          className="primary"
+          disabled={busy || invalid || !item.name.trim()}
+        >
           Save gear
         </button>
       </footer>
@@ -321,7 +486,10 @@ export function GearLinks({
             />
             <span>
               {g.name}
-              <small>{g.category}</small>
+              <small>
+                {g.category} · Qty {g.quantity || "1"} ·{" "}
+                {g.ownership || "Unknown"} · {g.condition || "Unknown"}
+              </small>
             </span>
           </label>
         ))

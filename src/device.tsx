@@ -30,7 +30,7 @@ export function Device(){
  addEventListener('appinstalled',installed)
  return ()=>{active=false;removeEventListener('radiofolio-install',update);removeEventListener('appinstalled',installed)}
  },[])
- return <div className="panel"><aside>Radiofolio 0.4.0 · {native?'Android preview':standalone?'Installed web app':'Web app'}</aside>
+ return <div className="panel"><aside>Radiofolio 0.5.0 · {native?'Android preview':standalone?'Installed web app':'Web app'}</aside>
  <h3>{native||offline?'Available offline':'Preparing offline access'}</h3>
  {!native&&!standalone&&(install?<button className="download" onClick={async()=>{await install.prompt();installer=undefined;set(undefined)}}>Install Radiofolio</button>:<small>Use your browser’s Install app or Add to Home Screen option when available.</small>)}
  <p>Each device keeps its own copy. Transfer a backup to bring changes across.</p></div>

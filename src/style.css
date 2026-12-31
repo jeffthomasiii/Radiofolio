@@ -1104,3 +1104,37 @@ section {
     min-width: 0;
   }
 }
+.gearTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gearTools button {
+  font-size: 13px;
+  padding: 0 9px;
+  width: auto;
+  justify-content: center;
+}
+.gearOptions {
+  margin: 0 0 16px;
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.gearOptions .pair select,
+.equipment .pair select {
+  border: 1px solid var(--edge);
+  padding: 8px;
+  background: var(--card);
+}
+.gearOptions label {
+  display: block;
+}
+.gearOptions .check {
+  display: flex;
+}
+.gearRows button.row {
+  height: auto;
+}
